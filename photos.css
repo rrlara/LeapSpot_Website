@@ -1,0 +1,55 @@
+#moment-photo > span {
+  color: #fff;
+  background: #171923cc;
+  font-size: 12px;
+  line-height: 1.4;
+  padding-inline: 3px;
+  left: 4px;
+  right: 4px;
+  bottom: 4px;
+}
+
+@starting-style {
+  .trip-cover > img.is-current {
+    opacity: 0;
+  }
+}
+
+#moment-photo:disabled {
+  opacity: 1;
+}
+
+#moment-photo:disabled > span,
+#photo-retry {
+  color: var(--ink);
+  background: var(--soft);
+  font-size: 13px;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+
+#moment-photo:disabled > span {
+  position: static;
+  display: block;
+  background: transparent;
+}
+
+#photo-retry {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#photo-status {
+  display: block;
+  margin-top: 6px;
+  color: #d3ccfb;
+}
+
+#photo-status button {
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  color: white;
+  background: transparent;
+}

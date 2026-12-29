@@ -2,7 +2,7 @@
 :root {
   --paper: #f6f5f1;
   --ink: #25283a;
-  --muted: #777985;
+  --muted: #595c6b;
   --line: #e4e3df;
   --accent: #6254bd;
   --soft: #eeebfa;
@@ -102,12 +102,13 @@ button:hover {
 }
 .travelers small {
   display: block;
-  font-size: 8px;
-  letter-spacing: 1.7px;
+  font-size: 10px;
+  letter-spacing: 1px;
   margin-top: 5px;
   color: var(--muted);
 }
 .avatar {
+  flex-shrink: 0;
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -144,10 +145,10 @@ button:hover {
   display: flex;
   flex-direction: column;
   padding: 8px 26px 0;
-  overflow: hidden;
+  overflow: auto;
 }
 .eyebrow {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 2px;
   color: var(--accent);
@@ -194,6 +195,11 @@ h1 {
 }
 .trip-cover {
   position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 6px;
+  padding: 10px 12px 14px;
   min-height: 169px;
   overflow: hidden;
   border-radius: 12px;
@@ -202,6 +208,7 @@ h1 {
 }
 .trip-cover > img {
   position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -209,17 +216,17 @@ h1 {
 .cover-shade {
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, #171d30dd, transparent 130%);
+  background: linear-gradient(0deg, #171d30ee, #171d3099 56%, #171d301a);
 }
 .cover-copy {
-  position: absolute;
-  bottom: 18px;
-  left: 18px;
-  right: 18px;
+  grid-area: 2 / 1 / 3 / -1;
+  align-self: end;
+  padding-inline: 4px;
 }
 .cover-date {
-  font-size: 8px;
-  letter-spacing: 1.5px;
+  display: block;
+  font-size: 11px;
+  letter-spacing: 1px;
 }
 .cover-copy h2 {
   font:
@@ -229,16 +236,16 @@ h1 {
   margin: 7px 0;
 }
 .cover-copy p {
-  font-size: 10px;
+  font-size: 11px;
   margin: 0;
   color: #f4f1fa;
 }
 .cover-label {
-  position: absolute;
-  top: 15px;
-  left: 18px;
-  font-size: 8px;
-  letter-spacing: 1.6px;
+  place-self: center start;
+  margin-left: 4px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  background: #171d3099;
   border: 1px solid #ffffff55;
   padding: 5px 7px;
   border-radius: 4px;
@@ -247,7 +254,7 @@ h1 {
   display: flex;
   align-items: center;
   padding: 18px 0 21px;
-  gap: 23px;
+  gap: 12px;
   border-bottom: 1px solid var(--line);
 }
 .trip-stats strong {
@@ -258,7 +265,7 @@ h1 {
   letter-spacing: -0.7px;
 }
 .trip-stats div > span {
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
   display: block;
   margin-top: 4px;
@@ -268,7 +275,7 @@ h1 {
   border: 0;
   background: transparent;
   color: var(--accent);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   padding: 10px 0;
 }
@@ -276,7 +283,7 @@ h1 {
   margin-left: 8px;
 }
 .timeline-section {
-  min-height: 0;
+  min-height: 192px;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -293,7 +300,7 @@ h1 {
   margin: 0;
 }
 .section-heading > span {
-  font-size: 9px;
+  font-size: 12px;
   color: var(--muted);
 }
 .search-field {
@@ -320,17 +327,22 @@ h1 {
   background: transparent;
   border: 0;
   outline: 0;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--ink);
 }
+.search-field input::placeholder {
+  color: var(--muted);
+}
 kbd {
-  font-size: 10px;
-  color: #888;
+  font-size: 11px;
+  color: var(--muted);
   border: 1px solid #d8d7d4;
   border-radius: 3px;
   padding: 1px 4px;
 }
 .timeline-list {
+  --date-height: 37px;
+  scroll-padding-top: var(--date-height);
   overflow: auto;
   min-height: 0;
   scrollbar-width: thin;
@@ -338,15 +350,18 @@ kbd {
   padding-right: 5px;
 }
 .day-heading {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 1px;
   color: var(--muted);
-  padding: 14px 0 10px;
+  line-height: var(--date-height);
   background: var(--paper);
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
+}
+.timeline-item:focus-visible {
+  outline-offset: -3px;
 }
 .timeline-item {
   display: flex;
@@ -364,23 +379,23 @@ kbd {
 .timeline-item:after {
   content: "";
   position: absolute;
-  left: 17px;
-  top: 33px;
+  left: 18px;
+  top: 50%;
   bottom: -14px;
   width: 1px;
   background: #dedbe7;
   z-index: -0;
 }
 .timeline-dot {
-  height: 20px;
-  width: 20px;
+  height: 23px;
+  width: 23px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
   border-radius: 50%;
   border: 1px solid #d8d3e9;
   color: var(--accent);
-  font-size: 8px;
+  font-size: 10px;
   background: var(--paper);
   z-index: 1;
 }
@@ -401,7 +416,7 @@ kbd {
   min-width: 0;
 }
 .timeline-comment {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.5;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -410,7 +425,7 @@ kbd {
 }
 .timeline-time {
   display: block;
-  font-size: 9px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 4px;
 }
@@ -425,7 +440,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 8px;
+  font-size: 11px;
   color: var(--muted);
   padding: 13px 0 0;
   flex-shrink: 0;
@@ -442,6 +457,7 @@ kbd {
   background: var(--accent);
 }
 .map-stage {
+  container-type: inline-size;
   position: relative;
   border-radius: 16px;
   overflow: hidden;
@@ -471,7 +487,7 @@ kbd {
   z-index: 400;
 }
 .map-heading > span:last-child {
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 1.4px;
   color: var(--muted);
 }
@@ -480,6 +496,16 @@ kbd {
   width: 1px;
   background: var(--line);
   margin: 0 2px;
+}
+select#map-region {
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  min-height: 40px;
+  margin-block: -12px;
 }
 .map-tools {
   position: absolute;
@@ -591,7 +617,7 @@ kbd {
 }
 .moment-card {
   position: absolute;
-  bottom: 92px;
+  bottom: calc(var(--map-footer-height, 68px) + 14px);
   left: 20px;
   right: 20px;
   max-width: 480px;
@@ -629,9 +655,9 @@ kbd {
   bottom: 8px;
   left: 8px;
   right: 8px;
-  font-size: 9px;
+  font-size: 11px;
   color: white;
-  background: #25283a9c;
+  background: #25283ad9;
   border-radius: 5px;
   padding: 6px;
 }
@@ -646,11 +672,12 @@ kbd {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--accent);
   gap: 8px;
 }
 .moment-meta button {
+  flex-shrink: 0;
   border: 0;
   background: transparent;
   font-size: 24px;
@@ -663,16 +690,19 @@ kbd {
     600 15px/1.4 "Manrope",
     sans-serif;
   margin: 7px 0 12px;
-  max-height: 106px;
-  overflow: auto;
+  overflow-wrap: anywhere;
 }
 .moment-bottom {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-top: auto;
-  font-size: 9px;
+  font-size: 11px;
   color: var(--muted);
+}
+.moment-bottom > div {
+  display: flex;
+  flex-shrink: 0;
 }
 .moment-bottom button {
   border: 1px solid var(--line);
@@ -715,15 +745,21 @@ dialog {
   background: #171923;
   color: white;
   max-width: 96vw;
+  max-height: calc(100dvh - 24px);
   width: 1000px;
   border-radius: 14px;
   padding: 60px 20px 15px;
+}
+dialog[open] {
+  display: flex;
+  flex-direction: column;
 }
 dialog::backdrop {
   background: #171923eb;
 }
 dialog img {
   display: block;
+  min-height: 0;
   max-width: 100%;
   max-height: 75dvh;
   margin: auto;
@@ -740,6 +776,7 @@ dialog > button {
   padding: 9px 15px;
 }
 dialog p {
+  flex-shrink: 0;
   text-align: center;
   font-size: 13px;
   line-height: 1.5;
@@ -777,11 +814,8 @@ dialog p {
   h1 {
     font-size: 33px;
   }
-  .timeline-comment {
-    font-size: 12px;
-  }
 }
-@media (max-height: 800px) and (min-width: 761px) {
+@media (max-height: 850px) and (min-width: 761px) {
   .journal-intro h1 {
     font-size: 25px;
   }
@@ -842,6 +876,7 @@ dialog p {
   .app-header {
     height: 68px;
     padding: 0 18px;
+    gap: 12px;
   }
   .brand {
     font-size: 25px;
@@ -857,13 +892,14 @@ dialog p {
     gap: 8px;
   }
   .travelers small {
-    font-size: 7px;
-    letter-spacing: 1px;
+    font-size: 9px;
+    letter-spacing: 0.4px;
   }
   .avatar {
     width: 28px;
     height: 28px;
     font-size: 11px;
+    margin-right: 17px;
   }
   .workspace {
     display: block;
@@ -961,9 +997,6 @@ dialog p {
     background: var(--soft);
     color: var(--accent);
   }
-  .moment-card {
-    bottom: 84px;
-  }
   .moment-copy h2 {
     font-size: 14px;
   }
@@ -1000,26 +1033,6 @@ dialog p {
     min-height: 42px;
   }
 }
-@media (max-width: 760px) and (max-height: 740px) {
-  .journal-intro {
-    display: none;
-  }
-  .trip-cover {
-    min-height: 120px;
-  }
-  .trip-stats {
-    padding: 9px 0;
-  }
-  .trip-stats strong {
-    font-size: 18px;
-  }
-  .journal {
-    padding-top: 12px;
-  }
-  .timeline-section {
-    padding-top: 10px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   *,
   *:before,
@@ -1038,15 +1051,6 @@ dialog p {
 #map[data-basemap="aerial"] .leaflet-tile-pane,
 #map[data-basemap="terrain"] .leaflet-tile-pane {
   filter: none;
-}
-.timeline-list {
-  scroll-padding-top: 40px;
-}
-.timeline-item {
-  scroll-margin-top: 40px;
-}
-.day-heading {
-  pointer-events: none;
 }
 /* Optional focus views preserve the split layout as the initial experience. */
 .focus-switch {
@@ -1078,6 +1082,7 @@ dialog p {
   flex-shrink: 0;
 }
 #journal-detail {
+  container-type: inline-size;
   display: none;
 }
 .trip-cover > img {
@@ -1106,9 +1111,7 @@ dialog p {
   z-index: 1;
 }
 .cover-controls {
-  position: absolute;
-  right: 10px;
-  top: 9px;
+  grid-area: 1 / 2;
   display: flex;
   gap: 3px;
   z-index: 3;
@@ -1219,7 +1222,6 @@ dialog p {
     -webkit-line-clamp: 3;
   }
   body[data-view="journal"] .timeline-time {
-    font-size: 11px;
     margin-top: 8px;
   }
   body[data-view="journal"] .timeline-thumb {
@@ -1236,17 +1238,15 @@ dialog p {
     top: 52px;
     bottom: -50px;
   }
-  body[data-view="journal"] .day-heading {
-    padding-top: 18px;
-    padding-bottom: 14px;
-    font-size: 10px;
+  body[data-view="journal"] .timeline-list {
+    --date-height: 46px;
   }
   body[data-view="journal"] #journal-detail {
     display: block;
     grid-column: 1;
     grid-row: 2;
     overflow: auto;
-    padding-top: 16px;
+    padding-top: 12px;
     min-height: 0;
   }
   body[data-view="journal"] #moment-card {
@@ -1276,7 +1276,7 @@ dialog p {
     gap: 18px;
   }
   body[data-view="journal"] .journal {
-    grid-template-columns: 270px minmax(0, 1fr);
+    grid-template-columns: 295px minmax(0, 1fr);
     gap: 0 18px;
     padding-left: 0;
     padding-right: 0;
@@ -1303,14 +1303,349 @@ dialog p {
     min-width: 34px;
     min-height: 34px;
   }
-  .cover-label {
-    top: 20px;
-  }
 }
 @media (min-width: 761px) {
   body[data-view="journal"] #status {
     position: relative;
     inset: auto;
     margin-top: 12px;
+  }
+}
+
+/* Give the timeline room for a date and full result before adding the intro. */
+@media (max-height: 775px),
+  (max-width: 760px) and (max-height: 835px),
+  (min-width: 1500px) and (max-height: 860px) {
+  .journal-intro {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .travelers small,
+  kbd {
+    display: none;
+  }
+  .app-header {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .brand {
+    font-size: 22px;
+  }
+  .brand-mark {
+    margin-right: 6px;
+  }
+  .travelers {
+    white-space: nowrap;
+  }
+  .journal {
+    padding-inline: 10px;
+  }
+  .trip-stats {
+    gap: 8px;
+  }
+}
+@media (max-height: 690px) {
+  .journal {
+    padding-top: 8px;
+    padding-bottom: 0;
+  }
+  .trip-tabs {
+    margin-bottom: 8px;
+  }
+  .trip-tab {
+    padding-block: 8px;
+    align-items: center;
+    min-height: 34px;
+  }
+  .trip-cover {
+    min-height: 118px;
+    padding: 7px 10px 10px;
+  }
+  .cover-copy h2 {
+    margin: 3px 0;
+    font-size: 22px;
+  }
+  .trip-stats {
+    padding: 6px 0;
+  }
+  .trip-stats strong {
+    font-size: 18px;
+  }
+  .trip-stats div > span {
+    margin-top: 0;
+  }
+  .timeline-section {
+    padding-top: 8px;
+  }
+  .section-heading,
+  .search-field {
+    margin-bottom: 6px;
+  }
+  .timeline-list {
+    --date-height: 30px;
+  }
+  .journal-footer {
+    display: none;
+  }
+}
+@media (max-height: 600px) {
+  .app-header {
+    height: 50px;
+  }
+  .workspace {
+    height: calc(100dvh - 50px);
+    padding-block: 8px;
+  }
+  .map-heading {
+    top: 8px;
+    left: 8px;
+    padding: 12px 8px;
+    gap: 5px;
+  }
+  .map-tools {
+    top: 8px;
+    right: 8px;
+    flex-direction: row;
+    gap: 4px;
+  }
+  .map-tools button:first-child {
+    margin-bottom: 0;
+  }
+}
+@media (max-width: 760px) and (max-height: 600px) {
+  .workspace {
+    height: calc(100dvh - 102px - env(safe-area-inset-bottom));
+  }
+  .journal {
+    top: 56px;
+    bottom: calc(52px + env(safe-area-inset-bottom));
+  }
+  .mobile-nav {
+    height: calc(52px + env(safe-area-inset-bottom));
+    padding: 4px 10px calc(4px + env(safe-area-inset-bottom));
+  }
+}
+@media (min-width: 540px) and (max-width: 760px) and (max-height: 525px) {
+  .journal-open .journal {
+    display: grid;
+    grid-template-columns: 46% minmax(0, 1fr);
+    gap: 16px;
+    padding-inline: 10px;
+  }
+  .timeline-section {
+    padding-top: 0;
+  }
+  .trip-stats {
+    gap: 6px;
+  }
+  .trip-stats button span {
+    margin-left: 0;
+  }
+}
+@media (min-width: 761px) and (max-height: 525px) {
+  body[data-view="split"] .journal {
+    padding-top: 0;
+  }
+  body[data-view="split"] .trip-cover {
+    min-height: auto;
+    align-items: center;
+    padding: 7px;
+  }
+  body[data-view="split"] .cover-copy {
+    grid-area: 1 / 1;
+  }
+  body[data-view="split"] .cover-date {
+    letter-spacing: 0;
+    font-size: 10px;
+  }
+  body[data-view="split"] .cover-copy h2 {
+    margin: 2px 0 0;
+    font-size: 18px;
+  }
+  body[data-view="split"] .cover-copy p,
+  body[data-view="split"] .cover-label {
+    display: none;
+  }
+  body[data-view="split"] .trip-stats {
+    padding: 0;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  body[data-view="split"] .trip-stats button {
+    padding-block: 7px;
+  }
+  body[data-view="split"] .trip-stats strong,
+  body[data-view="split"] .trip-stats div > span {
+    display: inline;
+    font-size: 11px;
+    margin-right: 3px;
+  }
+  body[data-view="split"] .trip-stats button span {
+    display: none;
+  }
+  body[data-view="split"] .timeline-section {
+    min-height: 182px;
+    padding-top: 5px;
+  }
+  body[data-view="split"] .search-field {
+    padding-block: 6px;
+  }
+  body[data-view="journal"] .section-heading {
+    margin-bottom: 8px;
+  }
+  body[data-view="journal"] .search-field {
+    padding: 8px 12px;
+  }
+  body[data-view="journal"] .timeline-list {
+    --date-height: 34px;
+  }
+}
+
+/* Keep the selected memory alongside the list on shorter desktops. */
+@media (min-width: 761px) and (max-height: 900px) {
+  body[data-view="journal"]
+    .journal:has(#moment-card:not([hidden]))
+    .journal-intro {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (max-height: 600px) {
+  body[data-view="journal"]
+    .journal:has(#moment-card:not([hidden]))
+    .trip-cover {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (max-height: 430px) {
+  body[data-view="journal"]
+    .journal:has(#moment-card:not([hidden]))
+    .trip-stats {
+    display: none;
+  }
+  body[data-view="journal"] #journal-detail {
+    padding-top: 0;
+  }
+}
+
+/* The same card can appear in a narrow journal or over the map. Let the
+   caption use the full width instead of clipping it beside a tall photo. */
+@container (max-width: 455px) {
+  #moment-card {
+    display: grid;
+    grid-template-columns: 85px minmax(0, 1fr);
+    gap: 5px 10px;
+    left: 8px;
+    right: 8px;
+  }
+  #moment-card .moment-photo {
+    grid-area: 1 / 1 / 3;
+    width: 100%;
+    min-height: 84px;
+  }
+  .moment-copy {
+    display: contents;
+  }
+  .moment-copy h2 {
+    grid-area: 3 / 1 / 4 / -1;
+    margin: 3px;
+    font-size: 14px;
+  }
+  .moment-bottom {
+    margin-top: 0;
+  }
+}
+@container (max-width: 345px) {
+  .map-heading .live-dot {
+    display: none;
+  }
+  .map-heading {
+    padding-inline: 6px;
+  }
+}
+@media (max-height: 515px) {
+  .map-stage .moment-card {
+    margin: 0 0 0 auto;
+    bottom: calc(var(--map-footer-height, 50px) + 14px);
+    right: 6px;
+    left: 6px;
+    max-width: 450px;
+    gap: 5px 8px;
+    padding: 5px;
+  }
+  .map-stage .moment-photo {
+    width: 90px;
+    min-height: 102px;
+  }
+  .moment-copy {
+    padding: 0;
+  }
+  .moment-copy h2 {
+    font-size: 13px;
+    line-height: 1.3;
+    margin: 3px 0;
+  }
+  .moment-bottom button,
+  .moment-meta button {
+    height: 34px;
+  }
+  dialog {
+    padding: 48px 12px 8px;
+  }
+  dialog > button {
+    top: 4px;
+  }
+  dialog p {
+    margin: 6px 0;
+  }
+}
+@media (min-width: 540px) and (max-width: 760px) and (max-height: 390px) {
+  .workspace {
+    padding-block: 3px;
+  }
+  .map-stage:has(#moment-card:not([hidden])) .map-tools {
+    left: 8px;
+    right: auto;
+    top: auto;
+    bottom: calc(var(--map-footer-height, 50px) + 5px);
+  }
+  .map-stage #moment-card {
+    left: 145px;
+    top: 5px;
+  }
+  .map-stage .moment-photo {
+    width: 80px;
+  }
+  .map-stage .moment-copy h2 {
+    margin-block: auto;
+  }
+  .map-stage .moment-bottom {
+    margin-top: 0;
+  }
+  .map-heading .live-dot,
+  .cover-label,
+  .cover-copy p {
+    display: none;
+  }
+  .trip-cover {
+    min-height: 102px;
+  }
+  .trip-tabs {
+    margin-bottom: 4px;
+  }
+  .trip-stats {
+    padding-block: 3px;
+  }
+}
+@media (max-height: 340px) {
+  .journal-open .journal {
+    padding-top: 2px;
+  }
+  .map-stage .moment-copy h2 {
+    font-size: 12px;
+  }
+  .map-stage .moment-meta button,
+  .map-stage .moment-bottom button {
+    height: 31px;
   }
 }

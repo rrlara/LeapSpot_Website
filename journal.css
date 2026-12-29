@@ -1,0 +1,58 @@
+#journal-error {
+  font-size: 14px;
+  padding: 8px 0;
+}
+#journal-error button,
+.status button {
+  background: var(--soft);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  color: var(--accent);
+  font-weight: 600;
+  padding: 8px 12px;
+}
+#moment-card:focus-visible {
+  outline-offset: -3px;
+}
+#map-region:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* An empty or loading trip must not show the previous trip's geography. */
+.map-stage:is([data-trip-state="loading"], [data-trip-state="error"])
+  :is(#map, .map-tools, .map-styles, .tile-error, .route-legend) {
+  visibility: hidden;
+}
+
+.map-stage:is([data-trip-state="loading"], [data-trip-state="error"]) {
+  background: var(--soft);
+}
+
+.map-stage[data-trip-state="loading"]::after {
+  content: "Loading journey…";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: var(--muted);
+}
+
+.status:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.map-stage[data-trip-state="error"] .status {
+  right: 20px;
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+.status button {
+  margin: 0;
+}

@@ -49,7 +49,7 @@ const assert = require("node:assert/strict");
     assert.equal(await page.locator(".timeline-item").count(), 0);
     assert.match(
       await page.locator(".empty-state").textContent(),
-      /No memories/,
+      /No moments/,
     );
     await page.locator("#search").fill("");
     for (const key of ["darkCanvas", "aerial", "terrain", "streets"]) {

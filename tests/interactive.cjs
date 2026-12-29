@@ -21,14 +21,17 @@ const assert = require("node:assert/strict");
             const to = data.features[Number(arrow.dataset.to.split("-")[1])];
             if (!from || !to || !arrow.dataset.from.startsWith(region))
               return false;
-            const a = TravelMap.map.latLngToContainerPoint([
-              from.geometry.coordinates[1],
-              from.geometry.coordinates[0],
-            ]);
-            const b = TravelMap.map.latLngToContainerPoint([
-              to.geometry.coordinates[1],
-              to.geometry.coordinates[0],
-            ]);
+            // Verify independently of the renderer. In the Pacific view,
+            // western longitudes are in the world copy east of Asia.
+            const project = (feature) => {
+              const [lng, lat] = feature.geometry.coordinates;
+              return TravelMap.map.latLngToContainerPoint([
+                lat,
+                region === "sea" && lng < 0 ? lng + 360 : lng,
+              ]);
+            };
+            const a = project(from);
+            const b = project(to);
             const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
             const renderedAngle = Number(
               arrow.style.transform.match(/rotate\(([-\d.]+)deg\)/)[1],
@@ -68,9 +71,7 @@ const assert = require("node:assert/strict");
       (id) => document.querySelector(".trip-cover").dataset.moment !== id,
       photo,
     );
-    const nextPhoto = await page
-      .locator(".trip-cover")
-      .getAttribute("data-moment");
+
     await page.locator("#cover-prev").click();
     await page.waitForFunction(
       (id) => document.querySelector(".trip-cover").dataset.moment === id,
@@ -106,7 +107,7 @@ const assert = require("node:assert/strict");
     await page.waitForFunction(() =>
       document
         .querySelector(".trip-cover")
-        .dataset.moment.startsWith("mexico-"),
+        .dataset.moment?.startsWith("mexico-"),
     );
     await verifyArrows("mexico");
     await page.locator('button[data-view="journal"]').click();

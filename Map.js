@@ -1,12 +1,20 @@
 /* Map rendering is kept separate from journal navigation and selection. */
 window.TravelMap = (() => {
+  if (!window.L?.markerClusterGroup) return null;
+
   const map = L.map("map", {
     zoomControl: false,
-    keyboard: true,
-    worldCopyJump: true,
+    minZoom: 1,
+    maxZoom: 19,
+    zoomSnap: 0.1,
+    maxBoundsViscosity: 1,
+    // Keep marker expansion synchronous when navigating quickly through memories.
+    zoomAnimation: false,
   }).setView([15, 102], 5);
   const attribution =
     '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>';
+  // Overzoom imagery where needed. Marker clustering uses a common zoom range
+  // so switching styles never collapses an expanded group of nearby memories.
   const layers = {
     streets: L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution,
@@ -18,20 +26,98 @@ window.TravelMap = (() => {
     }),
     aerial: L.tileLayer(
       "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      { attribution: "Tiles &copy; Esri", maxZoom: 18 },
+      { attribution: "Tiles &copy; Esri", maxZoom: 19, maxNativeZoom: 18 },
     ),
     terrain: L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap, SRTM | &copy; OpenTopoMap (CC-BY-SA)",
-      maxZoom: 17,
+      maxZoom: 19,
+      maxNativeZoom: 17,
     }),
   };
   let basemap = "streets",
     cluster,
     route,
     points = [],
-    selected;
+    selected,
+    west = 0;
   const markers = new Map();
   const arrows = L.layerGroup().addTo(map);
+  const container = map.getContainer();
+  const notice = document.createElement("div");
+  notice.className = "tile-error";
+  notice.hidden = true;
+  notice.setAttribute("role", "status");
+  notice.innerHTML =
+    '<span></span><button type="button">Retry</button><button type="button" aria-label="Dismiss map warning">×</button>';
+  container.after(notice);
+  notice.querySelector("button").onclick = () => {
+    notice.hidden = true;
+    layers[basemap].redraw();
+  };
+  notice.lastChild.onclick = () => {
+    notice.hidden = true;
+  };
+  for (const [key, layer] of Object.entries(layers)) {
+    let failed = false;
+    layer.on("loading", () => {
+      failed = false;
+    });
+    layer.on("tileerror", () => {
+      failed = true;
+    });
+    layer.on("load", () => {
+      if (basemap !== key) return;
+      const name = document
+        .querySelector('button[data-basemap="' + key + '"]')
+        .textContent.trim();
+      notice.querySelector("span").textContent = name + " tiles unavailable.";
+      notice.hidden = !failed;
+    });
+  }
+  function changeBasemap(key) {
+    if (!Object.hasOwn(layers, key)) return false;
+    if (key === basemap) return true;
+    map.removeLayer(layers[basemap]);
+    basemap = key;
+    notice.hidden = true;
+    container.dataset.basemap = key;
+    layers[key].addTo(map);
+    return true;
+  }
+  layers[basemap].addTo(map);
+
+  // Use one continuous world per trip. On the Pacific map, Seattle lies
+  // east of Korea. Shared links still use standard -180..180 longitudes.
+  function coordinates({ lat, lng }) {
+    return [lat, L.Util.wrapNum(lng, [west, west + 360])];
+  }
+  function setView([lat, lng], zoom) {
+    map.setView(coordinates({ lat, lng }), zoom, { animate: false });
+  }
+  function updateZoomControls() {
+    document.getElementById("zoom-out").disabled =
+      map.getZoom() <= map.getMinZoom() + 1e-6;
+    document.getElementById("zoom-in").disabled =
+      map.getZoom() >= map.getMaxZoom();
+  }
+  function setLimits() {
+    const { x, y } = map.getSize();
+    // Fractional limits let tall phone screens fit the Pacific crossing.
+    const minimum = Math.ceil(Math.log2(Math.max(x, y) / 256) * 10) / 10;
+    map.setMinZoom(Math.max(1, minimum));
+    map.setMaxBounds([
+      [-85.051129, west],
+      [85.051129, west + 360],
+    ]);
+    updateZoomControls();
+  }
+  map.on("zoomend", updateZoomControls);
+  map.on("resize", () => {
+    setLimits();
+    const marker = markers.get(selected);
+    if (marker?.getElement()) reveal(marker);
+  });
+
   // Clip projected segments to the viewport before placing direction indicators.
   function clipSegment(a, b, width, height) {
     const dx = b.x - a.x,
@@ -62,52 +148,69 @@ window.TravelMap = (() => {
     arrows.clearLayers();
     const size = map.getSize(),
       occupied = [];
+    const projected = points.map((point) =>
+      map.latLngToContainerPoint(coordinates(point)),
+    );
     for (let i = 1; i < points.length; i++) {
-      const previous = points[i - 1],
-        next = points[i];
-      if (Math.abs(previous.lng - next.lng) > 180) continue;
-      const a = map.latLngToContainerPoint([previous.lat, previous.lng]);
-      const b = map.latLngToContainerPoint([next.lat, next.lng]);
+      const a = projected[i - 1],
+        b = projected[i];
       const segment = clipSegment(a, b, size.x, size.y);
       if (!segment || segment[0].distanceTo(segment[1]) < 28) continue;
-      const middle = segment[0].add(segment[1]).divideBy(2);
-      if (occupied.some((p) => p.distanceTo(middle) < 44)) continue;
-      occupied.push(middle);
-      const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
-      L.marker(map.containerPointToLatLng(middle), {
+      // Stagger arrows on parallel outbound and return legs.
+      const delta = segment[1].subtract(segment[0]);
+      const position = [0.5, 0.67, 0.33, 0.8, 0.2]
+        .map((t) => segment[0].add(delta.multiplyBy(t)))
+        .find((p) => occupied.every((other) => p.distanceTo(other) >= 44));
+      if (!position) continue;
+      occupied.push(position);
+      const span = document.createElement("span");
+      span.setAttribute("aria-hidden", "true");
+      span.textContent = "➤";
+      span.dataset.from = points[i - 1].id;
+      span.dataset.to = points[i].id;
+      span.style.transform =
+        "rotate(" + (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI + "deg)";
+      L.marker(map.containerPointToLatLng(position), {
         interactive: false,
         keyboard: false,
+        zIndexOffset: -1000,
         icon: L.divIcon({
           className: "route-direction",
           iconSize: [18, 18],
-          iconAnchor: [9, 9],
-          html:
-            '<span aria-hidden="true" data-from="' +
-            previous.id +
-            '" data-to="' +
-            next.id +
-            '" style="transform:rotate(' +
-            angle +
-            'deg)">➤</span>',
+          html: span,
         }),
       }).addTo(arrows);
     }
   }
-  map.on("moveend zoomend resize", renderArrows);
-  const normalStyle = {
-    radius: 6,
-    color: "#ffffff",
-    weight: 2,
-    fillColor: "#7160c5",
-    fillOpacity: 1,
-  };
-  layers[basemap].addTo(map);
+  map.on("moveend", renderArrows);
+
+  function frame(subset) {
+    const bounds = L.latLngBounds(subset.map(coordinates));
+    // Journal focus can hide the map completely when switching trips.
+    const width = container.clientWidth || 900;
+    const height = container.clientHeight || 680;
+    const northEast = map.project(bounds.getNorthEast(), 0);
+    const southWest = map.project(bounds.getSouthWest(), 0);
+    const span = northEast.subtract(southWest);
+    const padding = width < 520 || height < 350 ? 64 : 130;
+    // On short landscape maps, keep the northern stops below the controls.
+    const scale = Math.min(
+      (width - padding) / span.x,
+      (height - (height < 350 ? 100 : padding)) / -span.y,
+    );
+    const zoom = Math.max(
+      map.getMinZoom(),
+      Math.min(13, Math.floor(Math.log2(Math.max(1, scale)))),
+    );
+    const center = northEast.add(southWest).divideBy(2);
+    if (height < 350) {
+      const free = height + span.y * 2 ** zoom;
+      center.y -= Math.max(0, Math.min(26, free / 2 - 27)) / 2 ** zoom;
+    }
+    map.setView(map.unproject(center, 0), zoom, { animate: false });
+  }
   function fit() {
-    if (points.length)
-      map.fitBounds(L.latLngBounds(points.map((p) => [p.lat, p.lng])), {
-        padding: [65, 65],
-        maxZoom: 13,
-      });
+    if (points.length) frame(points);
   }
   function clear() {
     if (cluster) map.removeLayer(cluster);
@@ -117,46 +220,102 @@ window.TravelMap = (() => {
     points = [];
     selected = null;
   }
+
+  // Leaflet recreates icons when groups split, merge or change state.
+  const NamedIcon = L.DivIcon.extend({
+    createIcon(old) {
+      const icon = L.DivIcon.prototype.createIcon.call(this, old);
+      icon.setAttribute("aria-label", this.options.label);
+      if (this.options.id) icon.dataset.moment = this.options.id;
+      return icon;
+    },
+  });
+  function clusterIcon(group) {
+    const { lat, lng } = group.getLatLng().wrap();
+    const count = group.getChildCount();
+    const active =
+      selected && group.getAllChildMarkers().includes(markers.get(selected));
+    return new NamedIcon({
+      html: "<div>" + count + "</div>",
+      label:
+        "Zoom to " +
+        count +
+        " moments near " +
+        lat.toFixed(4) +
+        "°, " +
+        lng.toFixed(4) +
+        "°" +
+        (active ? ", including selected moment" : ""),
+      className: "marker-cluster" + (active ? " has-selection" : ""),
+      iconSize: [42, 42],
+    });
+  }
+  // Leaflet handles Enter on clusters. Add Space for both kinds of button
+  // and Enter for individual memories, without scrolling the page.
+  container.addEventListener("keydown", (event) => {
+    const dot = event.target.closest(".moment-dot");
+    if (!dot && !event.target.closest(".marker-cluster")) return;
+    if (event.key !== " " && !(dot && event.key === "Enter")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.target.click();
+  });
+  function positionTooltip({ tooltip }) {
+    const tip = tooltip.getElement();
+    const bounds = container.getBoundingClientRect();
+    tip.style.translate = "";
+    const box = tip.getBoundingClientRect();
+    const x = Math.max(
+      bounds.left + 6 - box.left,
+      Math.min(0, bounds.right - 6 - box.right),
+    );
+    const y = box.top < bounds.top + 6 ? box.height + 30 : 0;
+    tip.style.translate = x + "px " + y + "px";
+  }
+  function addMarker(point, onSelect) {
+    const caption =
+      (point.index === 0
+        ? "Start · "
+        : point.index === points.length - 1
+          ? "Finish · "
+          : "") + (point.comment || "A moment along the way");
+    const tip = document.createElement("span");
+    tip.textContent = caption;
+    const marker = L.marker(coordinates(point), {
+      icon: new NamedIcon({
+        id: point.id,
+        label: "Open moment " + (point.index + 1) + ": " + caption,
+        className: "moment-dot",
+        iconSize: [28, 28],
+      }),
+    });
+    marker.bindTooltip(tip, { direction: "top", offset: [0, -10] });
+    marker.on("tooltipopen", positionTooltip);
+    marker.on("click", () => onSelect(point.id));
+    marker.on("add", () =>
+      marker
+        .getElement()
+        .classList.toggle("is-selected", selected === point.id),
+    );
+    markers.set(point.id, marker);
+    cluster.addLayer(marker);
+  }
   function show(nextPoints, onSelect) {
-    if (cluster) map.removeLayer(cluster);
-    if (route) map.removeLayer(route);
-    markers.clear();
-    selected = null;
+    clear();
     points = nextPoints;
-    arrows.clearLayers();
+    const pacific = points[0]?.id.startsWith("sea-");
+    west = pacific ? 0 : -270;
+    // Generate cluster grids down to the smallest supported phone zoom
+    // before applying the current viewport's more restrictive minimum.
+    map.setMinZoom(1);
     cluster = L.markerClusterGroup({
+      animate: false,
       showCoverageOnHover: false,
-      maxClusterRadius: 32,
-      spiderfyOnMaxZoom: true,
-      iconCreateFunction: (group) =>
-        L.divIcon({
-          html: "<div>" + group.getChildCount() + "</div>",
-          className: "marker-cluster",
-          iconSize: [42, 42],
-        }),
+      maxClusterRadius: 35,
+      iconCreateFunction: clusterIcon,
     });
-    points.forEach((point) => {
-      const marker = L.circleMarker([point.lat, point.lng], normalStyle);
-      const tip = document.createElement("span");
-      tip.textContent =
-        (point.index === 0
-          ? "Start · "
-          : point.index === points.length - 1
-            ? "Finish · "
-            : "") + (point.comment || "A moment along the way");
-      marker.bindTooltip(tip, { direction: "top", offset: [0, -8] });
-      marker.on("click", () => onSelect(point.id));
-      markers.set(point.id, marker);
-      cluster.addLayer(marker);
-    });
-    // Split at the date line so trans-Pacific flights do not cross the whole map.
-    const segments = [[]];
-    points.forEach((point, index) => {
-      if (index && Math.abs(point.lng - points[index - 1].lng) > 180)
-        segments.push([]);
-      segments[segments.length - 1].push([point.lat, point.lng]);
-    });
-    route = L.polyline(segments, {
+    points.forEach((point) => addMarker(point, onSelect));
+    route = L.polyline(points.map(coordinates), {
       color: "#7966c3",
       weight: 2,
       opacity: 0.7,
@@ -164,45 +323,62 @@ window.TravelMap = (() => {
       interactive: false,
     }).addTo(map);
     cluster.addTo(map);
+    setLimits();
     const regional = points.filter((p) =>
-      p.id.startsWith("sea-")
+      pacific
         ? p.lng > 60 && p.lng < 150 && p.lat > -15 && p.lat < 50
         : p.lng > -120 && p.lng < -85 && p.lat > 14 && p.lat < 33,
     );
-    if (regional.length)
-      map.fitBounds(L.latLngBounds(regional.map((p) => [p.lat, p.lng])), {
-        padding: [65, 65],
-        maxZoom: 12,
-      });
-    else fit();
+    frame(regional.length ? regional : points);
     renderArrows();
   }
+  function reveal(marker) {
+    const card = document.querySelector(
+      ".map-stage #moment-card:not([hidden])",
+    );
+    if (!card || !container.clientWidth) return;
+    const { x, y } = map.latLngToContainerPoint(marker.getLatLng());
+    const left = card.offsetLeft,
+      top = card.offsetTop;
+    const onScreen =
+      x > 24 &&
+      x < container.clientWidth - 24 &&
+      y > 68 &&
+      y < container.clientHeight - 24;
+    if (onScreen && (x < left - 24 || y < top - 24)) return;
+    const offset =
+      left > top
+        ? [x - left / 2, y - container.clientHeight / 2]
+        : [x - container.clientWidth / 2, y - (top + 50) / 2];
+    map.panBy(offset, { animate: false });
+  }
   function focus(id, move = true) {
-    if (selected && markers.has(selected))
-      markers.get(selected).setStyle(normalStyle);
+    markers.get(selected)?.getElement()?.classList.remove("is-selected");
     selected = id;
+    cluster?.refreshClusters();
     const marker = markers.get(id);
     if (!marker) return;
-    marker.setStyle({
-      radius: 9,
-      fillColor: "#44318d",
-      color: "#fff",
-      weight: 3,
-    });
+    marker.getElement()?.classList.add("is-selected");
     if (move) {
+      cluster.unspiderfy();
       map.setView(marker.getLatLng(), Math.max(map.getZoom(), 9), {
         animate: false,
       });
-      cluster.zoomToShowLayer(marker, () => marker.bringToFront());
+      // Expand only after the zoom has settled. The plugin collapses its
+      // spider on zoomend, including one opened mid-zoom by zoomToShowLayer.
+      let group = cluster.getVisibleParent(marker);
+      while (group && group !== marker) {
+        const zoom = map.getZoom();
+        if (zoom === map.getMaxZoom()) {
+          group.spiderfy();
+          break;
+        }
+        group.zoomToBounds({ animate: false });
+        if (map.getZoom() <= zoom) break;
+        group = cluster.getVisibleParent(marker);
+      }
+      reveal(marker);
     }
-  }
-  function changeBasemap(key) {
-    if (!layers[key]) return false;
-    map.removeLayer(layers[basemap]);
-    layers[key].addTo(map);
-    basemap = key;
-    document.getElementById("map").dataset.basemap = key;
-    return true;
   }
   return {
     map,
@@ -210,101 +386,11 @@ window.TravelMap = (() => {
     clear,
     focus,
     fit,
+    setView,
+    coordinates,
     changeBasemap,
     get basemap() {
       return basemap;
     },
   };
 })();
-function getImageCandidates(feature) {
-  var baseUrl = "https://s3-us-west-2.amazonaws.com/travels2013/";
-  var properties = (feature && feature.properties) || {};
-  var candidates = [];
-  var sourceKeys = [
-    "image",
-    "imageUrl",
-    "photo",
-    "filename",
-    "file",
-    "img",
-    "timestamp",
-  ];
-
-  function addCandidate(value) {
-    if (!value) {
-      return;
-    }
-    var cleanValue = String(value).trim();
-    if (!cleanValue) {
-      return;
-    }
-
-    var isAbsolute = /^https?:\/\//i.test(cleanValue);
-    var hasExtension = /\.[a-zA-Z0-9]{2,5}$/.test(cleanValue);
-    var url = isAbsolute ? cleanValue : baseUrl + cleanValue;
-    var encodedUrl = isAbsolute
-      ? encodeURI(cleanValue)
-      : baseUrl + encodeURIComponent(cleanValue);
-
-    if (!hasExtension) {
-      pushUnique(url + ".jpg");
-      pushUnique(url + ".JPG");
-      pushUnique(encodedUrl + ".jpg");
-      pushUnique(encodedUrl + ".JPG");
-    }
-    pushUnique(url);
-    pushUnique(encodedUrl);
-  }
-
-  function pushUnique(url) {
-    if (url && candidates.indexOf(url) === -1) {
-      candidates.push(url);
-    }
-  }
-
-  for (var i = 0; i < sourceKeys.length; i++) {
-    addCandidate(properties[sourceKeys[i]]);
-  }
-  addCandidate(convertPstTimestampToCst(properties.timestamp));
-
-  return candidates;
-}
-
-function convertPstTimestampToCst(timestamp) {
-  var matched = String(timestamp || "").match(
-    /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2}) PST$/,
-  );
-  if (!matched) {
-    return "";
-  }
-
-  var date = new Date(
-    Date.UTC(
-      parseInt(matched[1], 10),
-      parseInt(matched[2], 10) - 1,
-      parseInt(matched[3], 10),
-      parseInt(matched[4], 10) + 2,
-      parseInt(matched[5], 10),
-      parseInt(matched[6], 10),
-    ),
-  );
-
-  return (
-    [
-      date.getUTCFullYear(),
-      padDatePart(date.getUTCMonth() + 1),
-      padDatePart(date.getUTCDate()),
-    ].join("-") +
-    " " +
-    [
-      padDatePart(date.getUTCHours()),
-      padDatePart(date.getUTCMinutes()),
-      padDatePart(date.getUTCSeconds()),
-    ].join(":") +
-    " CST"
-  );
-}
-
-function padDatePart(value) {
-  return value < 10 ? "0" + value : String(value);
-}
