@@ -92,7 +92,9 @@ const base = process.env.TEST_URL || "http://localhost:8765/";
     const min = param("z");
     assert(Number(min) >= 1);
     await page.reload();
-    await $("#zoom-out:disabled").waitFor();
+    // Loading also disables the button. Check its state after camera restoration.
+    await $('.map-stage[data-trip-state="ready"]').waitFor();
+    assert(await $("#zoom-out").isDisabled());
     assert.equal(param("z"), min);
     assert(
       await page.evaluate(() => {
