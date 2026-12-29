@@ -124,6 +124,26 @@ const base = process.env.TEST_URL || "http://127.0.0.1:8765/";
     await $("#date-jump").tap();
     await $("#day-menu button").nth(3).tap();
     assert(await $("#day-menu").isHidden());
+    // Simulate a cold load where the UI paints before the module is available.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    let resume;
+    const pending = new Promise((resolve) => {
+      resume = resolve;
+    });
+    await page.route("**/app.js*", async (route) => {
+      await pending;
+      await route.continue();
+    });
+    await page.goto(base, { waitUntil: "commit" });
+    try {
+      await $("button[data-region=mexico]").click();
+      assert.equal(await $("#trip-title").textContent(), "Mexico");
+      assert(await $("#search").isDisabled());
+    } finally {
+      resume();
+    }
+    await cover("mexico-112");
+    assert.equal(await $(".timeline-item").count(), 144);
     assert.deepEqual(errors, []);
     console.log(
       "PASS day picker, destination framing, route toggle, sharing, covers and phone navigation (" +

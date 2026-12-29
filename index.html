@@ -222,6 +222,7 @@
               <input
                 id="search"
                 type="search"
+                disabled
                 placeholder="Note, date, time or #…"
                 aria-label="Search moments by note, date, time or number"
                 aria-describedby="keyboard-help"
@@ -426,6 +427,34 @@
       ><img id="full-photo" alt="" />
       <p id="photo-caption"></p>
     </dialog>
+    <script>
+      // Accept trip choices even before the map dependencies finish loading.
+      // app.js replaces these handlers and opens the current URL on startup.
+      (() => {
+        const tabs = document.querySelectorAll(".trip-tab");
+        const menu = document.getElementById("map-region");
+        function choose(key) {
+          const url = new URL(location.href);
+          if ((url.searchParams.get("r") || "sea") !== key) {
+            url.search = "?r=" + key;
+            history.replaceState(null, "", url);
+          }
+          menu.value = key;
+          for (const tab of tabs) {
+            const active = tab.dataset.region === key;
+            tab.classList.toggle("active", active);
+            tab.setAttribute("aria-pressed", active);
+            if (active)
+              document.getElementById("trip-title").textContent =
+                tab.textContent.trim();
+          }
+        }
+        for (const tab of tabs) tab.onclick = () => choose(tab.dataset.region);
+        menu.onchange = () => choose(menu.value);
+        if (new URLSearchParams(location.search).get("r") === "mexico")
+          choose("mexico");
+      })();
+    </script>
     <script
       src="vendor/leaflet/leaflet.js"
       integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
