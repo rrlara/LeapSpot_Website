@@ -433,6 +433,13 @@
       (() => {
         const tabs = document.querySelectorAll(".trip-tab");
         const menu = document.getElementById("map-region");
+        // Other actions need handlers or trip data before they can respond.
+        for (const button of document.querySelectorAll(
+          ".shell button:enabled:not([data-region])",
+        )) {
+          button.disabled = true;
+          button.dataset.startup = "";
+        }
         function choose(key) {
           const url = new URL(location.href);
           if ((url.searchParams.get("r") || "sea") !== key) {
@@ -472,7 +479,7 @@
           console.warn("Map unavailable", error);
         }
       }
-      await import("./app.js?v=blue-1");
+      await import("./app.js?v=blue-2");
     </script>
   </body>
 </html>

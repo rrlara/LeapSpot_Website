@@ -139,11 +139,22 @@ const base = process.env.TEST_URL || "http://127.0.0.1:8765/";
       await $("button[data-region=mexico]").click();
       assert.equal(await $("#trip-title").textContent(), "Mexico");
       assert(await $("#search").isDisabled());
+      for (const control of [
+        "#open-album",
+        "#open-saved",
+        "#share",
+        "#date-jump",
+        "#map-expand",
+      ]) {
+        assert(await $(control).isDisabled(), control);
+      }
     } finally {
       resume();
     }
     await cover("mexico-112");
     assert.equal(await $(".timeline-item").count(), 144);
+    await $("#open-saved").click();
+    assert(await $("#album[open]").isVisible());
     assert.deepEqual(errors, []);
     console.log(
       "PASS day picker, destination framing, route toggle, sharing, covers and phone navigation (" +

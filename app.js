@@ -652,6 +652,11 @@
     loadTrip(key, params);
   }
   window.addEventListener("popstate", restoreVisit);
+  // Now that handlers are installed, loadTrip and the map manage availability.
+  for (const button of document.querySelectorAll("button[data-startup]")) {
+    button.disabled = false;
+    delete button.dataset.startup;
+  }
   if (!map) {
     for (const button of document.querySelectorAll(
       ".map-tools button,.map-styles button",
