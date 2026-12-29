@@ -53,3 +53,351 @@
   color: white;
   background: transparent;
 }
+
+.moment-card {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--map-footer-height) + 18px);
+  max-width: 520px;
+  margin: auto;
+  z-index: 4;
+  display: flex;
+  gap: 14px;
+  padding: 9px;
+  background: linear-gradient(135deg, #fffffff7, #edf7ffeb);
+  backdrop-filter: blur(22px) saturate(1.3);
+  border: var(--border);
+  border-radius: 20px;
+  box-shadow:
+    0 14px 46px #08274e36,
+    0 3px 8px #08274e19;
+  animation: rise 0.2s ease;
+}
+@keyframes rise {
+  from {
+    opacity: 0.15;
+    translate: 0 5px;
+  }
+}
+.moment-photo {
+  flex-shrink: 0;
+  width: clamp(120px, 24cqw, 154px);
+  min-height: 138px;
+  position: relative;
+  background: #dcecff;
+  overflow: hidden;
+  border-radius: 13px;
+}
+.moment-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 0.25s ease;
+}
+.moment-photo:hover img {
+  scale: 1.035;
+}
+.moment-photo > span {
+  position: absolute;
+  border-radius: 10px;
+  padding-block: 6px;
+  backdrop-filter: blur(14px);
+  font-weight: 600;
+}
+.moment-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0 2px 0 0;
+}
+.moment-meta,
+.moment-bottom,
+.moment-bottom > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.moment-meta,
+.moment-bottom {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.moment-meta {
+  justify-content: space-between;
+}
+#moment-comment {
+  margin: 6px 4px 11px 0;
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.024em;
+  line-height: 1.34;
+  overflow-wrap: anywhere;
+}
+#moment-position {
+  margin-right: auto;
+}
+.moment-bottom button,
+.moment-meta button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+}
+.moment-bottom button:not(.save-moment) {
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: #fff9;
+}
+.moment-bottom .icon,
+.moment-meta .icon {
+  width: 17px;
+  height: 17px;
+}
+.moment-bottom button:hover,
+.moment-meta button:hover {
+  background: white;
+  color: var(--accent);
+}
+#journal-detail .moment-card {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+#journal-detail .moment-photo {
+  width: 37%;
+  min-height: clamp(165px, 24vh, 340px);
+}
+#journal-detail #moment-comment {
+  font-size: clamp(17px, 3.2cqw, 23px);
+}
+#photo-viewer {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  overflow: hidden;
+  border: 0;
+  padding: 16px;
+  background: transparent;
+  color: white;
+  margin: 0;
+}
+#photo-viewer[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  justify-items: center;
+  gap: 14px;
+}
+#photo-viewer::backdrop,
+#share-fallback::backdrop {
+  background: #03162ede;
+  backdrop-filter: blur(22px);
+}
+#full-photo {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  align-self: center;
+  border-radius: 15px;
+  box-shadow: 0 14px 56px #011b37bb;
+}
+#photo-close {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  justify-self: end;
+  padding: 10px 18px;
+  color: white;
+  background: #ffffff1a;
+  border: 1px solid #ffffff61;
+  border-radius: 30px;
+}
+#photo-close:hover {
+  background: #ffffff3b;
+}
+#photo-close .icon {
+  width: 17px;
+  height: 17px;
+}
+#photo-caption {
+  text-align: center;
+  margin: 0 auto 6px;
+  max-width: 720px;
+  overflow: auto;
+  max-height: 32vh;
+  font-size: 16px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+#photo-status {
+  color: #cceaff;
+  font-size: 13px;
+}
+#toast {
+  position: fixed;
+  z-index: 10;
+  bottom: 12%;
+  left: 50%;
+  translate: -50% 0;
+  animation: rise 0.18s ease;
+  border-radius: 30px;
+  background: #112947e8;
+  backdrop-filter: blur(18px);
+  box-shadow: var(--lift);
+  color: white;
+  padding: 11px 22px;
+  font-size: 14px;
+}
+#share-fallback {
+  background: #f0f8ff;
+  padding: 20px;
+  border-radius: 22px;
+  border: var(--border);
+}
+#share-fallback form {
+  display: grid;
+  gap: 16px;
+}
+#share-link {
+  display: block;
+  width: min(65vw, 460px);
+  padding: 12px;
+  margin-top: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+#share-fallback button {
+  justify-self: end;
+  color: white;
+  background: var(--blue);
+  padding: 9px 23px;
+  border-radius: 30px;
+}
+
+@container (max-width:500px) {
+  #moment-card {
+    display: grid;
+    grid-template-columns: clamp(68px, 23cqw, 95px) minmax(0, 1fr);
+    gap: 5px 10px;
+    left: 7px;
+    right: 7px;
+    padding: 7px;
+    border-radius: 16px;
+  }
+  #journal-detail #moment-card {
+    left: auto;
+    right: auto;
+  }
+  #moment-card .moment-photo {
+    grid-area: 1/1/3;
+    width: 100%;
+    min-height: 77px;
+    border-radius: 11px;
+  }
+  .moment-copy {
+    display: contents;
+  }
+  #moment-card #moment-comment {
+    grid-area: 3/1/4/-1;
+    margin: 4px;
+    font-size: 14px;
+  }
+  .moment-meta,
+  .moment-bottom {
+    font-size: 11.5px;
+  }
+  .moment-meta button,
+  .moment-bottom button {
+    width: 32px;
+    height: 32px;
+  }
+}
+@container (max-width:345px) {
+  .moment-bottom,
+  .moment-bottom > div {
+    gap: 2px;
+  }
+  .moment-meta,
+  .moment-bottom {
+    font-size: 10.5px;
+  }
+  .moment-meta button,
+  .moment-bottom button {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (max-height: 730px) {
+  #journal-detail .moment-photo,
+  .moment-photo {
+    min-height: 112px;
+  }
+  .moment-card {
+    bottom: calc(var(--map-footer-height) + 14px);
+    gap: 10px;
+    padding: 7px;
+  }
+  #moment-comment,
+  #journal-detail #moment-comment {
+    font-size: 14px;
+    line-height: 1.27;
+    margin: 4px 0 7px;
+  }
+}
+@media (max-height: 515px) {
+  #photo-viewer {
+    padding: 6px 12px;
+  }
+  #photo-viewer[open] {
+    gap: 5px;
+  }
+  #photo-caption {
+    font-size: 13px;
+    margin-bottom: 3px;
+  }
+  #photo-close {
+    padding: 7px 12px;
+  }
+  #moment-card #moment-comment {
+    font-size: 13px;
+    line-height: 1.25;
+  }
+}
+@media (max-height: 435px) and (max-width: 760px) {
+  .map-stage #moment-card {
+    left: 137px;
+    right: 6px;
+    max-width: 450px;
+    top: 5px;
+    margin: 0 0 0 auto;
+    gap: 8px;
+    padding: 6px;
+  }
+  .map-stage .moment-photo {
+    width: 80px;
+  }
+  .map-stage .moment-bottom,
+  .map-stage .moment-meta {
+    font-size: 11px;
+  }
+  .map-stage .moment-bottom button,
+  .map-stage .moment-meta button {
+    width: 31px;
+    height: 31px;
+  }
+  #moment-card #moment-comment {
+    font-size: 12px;
+  }
+}

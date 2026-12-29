@@ -47,14 +47,17 @@ const { chromium, firefox, webkit } = require("playwright");
         JSON.stringify({ viewport: page.viewportSize(), first, a, second, b }),
       );
     };
+    const cover = async () => {
+      await separate(".cover-controls", "#trip-dates");
+      if (await page.isVisible(".cover-label"))
+        await separate(".cover-label", "#trip-dates");
+    };
     const result = async (query) => {
       await page.fill("#search", query);
       await within(".timeline-item", "#timeline-list");
       await within(".timeline-item", ".journal");
       await separate(".day-heading", ".timeline-item");
-      await separate(".cover-controls", "#trip-dates");
-      if (await page.isVisible(".cover-label"))
-        await separate(".cover-label", "#trip-dates");
+      if (await page.isVisible(".trip-cover")) await cover();
     };
     const story = async (container) => {
       await within("#moment-card", container);
@@ -115,6 +118,7 @@ const { chromium, firefox, webkit } = require("playwright");
       await result("angkor");
       await page.fill("#search", "");
       await page.click('button[data-view="journal"]');
+      await cover();
       await page.locator(".timeline-item").first().click();
       await story("#journal-detail");
       await page.click("#moment-close");
@@ -136,7 +140,7 @@ const { chromium, firefox, webkit } = require("playwright");
       ".timeline-time",
       ".day-heading",
       "#timeline-count",
-      ".journal-footer",
+      ".timeline-comment",
     ]) {
       const size = await page
         .locator(selector)

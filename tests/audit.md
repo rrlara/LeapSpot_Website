@@ -2,6 +2,8 @@
 
 The IDs refer to the December 2026 audit of `astra-ui` at `690b37a`. Run the scripts from the [repository root](../README.md#local-preview-and-regression-tests). The browser and interactive suites also exercise both trips, the slideshow, focus views, reduced motion and shared links. The moments suite traverses every entry and verifies its caption and navigation boundaries.
 
+For Blue Hour, `tests/album.cjs` checks photo browsing, keyboard navigation, favorites, storage failures and trip isolation. `tests/blue-hour.cjs` covers the day picker, clipboard fallback, switching destinations, returning from the full route, expanding the map and interacting with cover photos. Chromium also runs a touch swipe.
+
 | Finding | Expected behavior | Check |
 | --- | --- | --- |
 | LS-01 | Public HTML, loaded scripts, styles, data and optional photos match the release checkout byte for byte | release |
@@ -42,7 +44,7 @@ The IDs refer to the December 2026 audit of `astra-ui` at `690b37a`. Run the scr
 | LS-36 | Empty trip data is retried over the network | journal |
 | LS-37 | Failed switches retain the intended trip and clear the old location and selection | journal |
 | LS-38 | Missing tiles offer recovery and style switching | map |
-| LS-39 | The trip menu works in Map focus and on phones | journal |
+| LS-39 | Trips can be changed with the header tabs in Map focus and the menu on phone maps | journal |
 | LS-40 | Controls and counts consistently refer to moments | journal and visual review |
 | LS-41 | The selected reading mode survives the tablet breakpoint | journal |
 | LS-42 | Avatar badges clear the traveler label | layout |

@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f6f5f1" />
+    <meta name="theme-color" content="#b0d8ff" />
     <meta
       name="description"
       content="A travel journal by Rene & Rebecca. Explore the routes, photographs, and little moments from Mexico and Southeast Asia."
     />
-    <title>LeapSpot — A little further</title>
+    <title>LeapSpot · Travel journal</title>
     <link
       rel="stylesheet"
       href="vendor/leaflet/leaflet.css"
@@ -19,228 +19,410 @@
       rel="stylesheet"
       href="vendor/leaflet.markercluster/MarkerCluster.css"
     />
-    <link rel="stylesheet" href="styles.css?v=astra-3" />
-    <link rel="stylesheet" href="map.css?v=astra-3" />
-    <link rel="stylesheet" href="photos.css?v=astra-3" />
-    <link rel="stylesheet" href="journal.css?v=astra-3" />
+    <link rel="icon" href="assets/leapspot.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      as="font"
+      href="assets/dm-sans.woff2"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="album.css?v=blue-1" />
+    <link rel="stylesheet" href="styles.css?v=blue-1" />
+    <link rel="stylesheet" href="map.css?v=blue-1" />
+    <link rel="stylesheet" href="photos.css?v=blue-1" />
+    <link rel="stylesheet" href="journal.css?v=blue-1" />
   </head>
   <body>
-    <header class="app-header">
-      <a class="brand" href="./" aria-label="LeapSpot home"
-        ><span class="brand-mark">↗</span> leapspot<span class="brand-dot"
-          >.</span
-        ></a
-      >
-      <span class="header-note">A little further. A little closer.</span>
-      <nav class="focus-switch" aria-label="Workspace view">
-        <button data-view="split" class="active" aria-pressed="true">
-          Split view
-        </button>
-        <button data-view="map" aria-pressed="false">Map focus</button>
-        <button data-view="journal" aria-pressed="false">Moments focus</button>
-      </nav>
-      <div class="travelers">
-        <span class="avatar">R<span>R</span></span
-        ><span>Rene & Rebecca<small>OUR TRAVEL JOURNAL</small></span>
-      </div>
-    </header>
-    <main class="workspace">
-      <aside class="journal" aria-label="Travel journal">
-        <div class="journal-overview">
-          <div class="journal-intro">
-            <div class="eyebrow">THE GOOD KIND OF LOST</div>
-            <h1>Places we’ve been.<br />Stories we keep.</h1>
-            <p>Two people. A world of little moments.</p>
-          </div>
-          <div class="trip-tabs" role="group" aria-label="Choose a trip">
-            <button
-              class="trip-tab active"
-              data-region="sea"
-              aria-pressed="true"
-            >
-              Southeast Asia <span>↗</span>
-            </button>
-            <button class="trip-tab" data-region="mexico" aria-pressed="false">
-              Mexico <span>↗</span>
-            </button>
-          </div>
-          <section class="trip-cover" aria-label="Trip overview">
-            <img id="cover-image" alt="" />
-            <img id="cover-image-next" alt="" aria-hidden="true" />
-            <button
-              id="cover-open"
-              class="cover-open"
-              aria-label="Explore this cover moment"
-              disabled
-            ></button>
-            <div class="cover-shade"></div>
-            <div class="cover-copy">
-              <span id="trip-dates" class="cover-date">LOADING JOURNEY</span>
-              <h2 id="trip-title">Southeast Asia</h2>
-              <p id="trip-description">
-                A new year. A different corner of the world.
-              </p>
-            </div>
-            <span class="cover-label"
-              >FIELD NOTES / <span id="trip-number">01</span></span
-            >
-            <div
-              class="cover-controls"
-              role="group"
-              aria-label="Trip photo slideshow"
-            >
-              <button id="cover-prev" aria-label="Previous cover photo">
-                ←
-              </button>
-              <button
-                id="cover-pause"
-                aria-label="Pause cover slideshow"
-                aria-pressed="false"
-              >
-                Ⅱ
-              </button>
-              <button id="cover-next" aria-label="Next cover photo">→</button>
-            </div>
-          </section>
-          <div class="trip-stats">
-            <div><strong id="stat-stops">—</strong><span>moments</span></div>
-            <div>
-              <strong id="stat-days">—</strong><span>days on the road</span>
-            </div>
-            <button id="fit-trip" type="button">
-              Explore route <span>↗</span>
-            </button>
+    <div class="shell">
+      <header class="app-header">
+        <a class="brand" href="./" aria-label="LeapSpot home"
+          ><img
+            src="assets/leapspot.svg"
+            width="39"
+            height="36"
+            alt=""
+          />LeapSpot</a
+        >
+        <div class="trip-tabs" role="group" aria-label="Choose a trip">
+          <button class="trip-tab active" data-region="sea" aria-pressed="true">
+            Southeast Asia
+          </button>
+          <button class="trip-tab" data-region="mexico" aria-pressed="false">
+            Mexico
+          </button>
+        </div>
+        <div class="identity">
+          <button
+            class="round"
+            id="share"
+            type="button"
+            title="Copy a link to this view"
+            aria-label="Copy a link to this view"
+          >
+            <svg class="icon" aria-hidden="true">
+              <use href="assets/icons.svg#share2"></use>
+            </svg>
+          </button>
+          <div class="travelers">
+            <span class="avatar"><span></span></span>
+            <span>Rene &amp; Rebecca</span>
           </div>
         </div>
-        <div id="journal-detail" aria-label="Selected journal moment"></div>
-        <section class="timeline-section" aria-labelledby="timeline-heading">
-          <div class="section-heading">
-            <h2 id="timeline-heading">The journey</h2>
-            <span id="timeline-count" aria-live="polite">Loading…</span>
+      </header>
+      <main class="workspace">
+        <nav class="rail" aria-label="Journal navigation">
+          <div class="focus-switch" role="group" aria-label="Workspace view">
+            <button
+              data-view="split"
+              class="active"
+              aria-pressed="true"
+              aria-label="Split view"
+            >
+              <svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#layout-grid"></use>
+              </svg>
+            </button>
+            <button data-view="map" aria-pressed="false" aria-label="Map focus">
+              <svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#map"></use>
+              </svg>
+            </button>
+            <button
+              data-view="journal"
+              aria-pressed="false"
+              aria-label="Moments focus"
+            >
+              <svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#book-open"></use>
+              </svg>
+            </button>
           </div>
-          <label class="search-field"
-            ><span aria-hidden="true">⌕</span
-            ><input
-              id="search"
-              type="search"
-              placeholder="Search notes, dates, times or #…"
-              aria-label="Search moments by note, date, time or number"
-              aria-describedby="keyboard-help"
-            /><kbd>/</kbd></label
-          >
-          <span hidden id="keyboard-help"
-            >Tab to the results. Use up and down arrows to browse, Home or End
-            to jump, and Enter to open a moment.</span
-          >
-          <div id="journal-error" role="alert" hidden>
-            Couldn’t load this journey.
-            <button id="journal-retry">Try again</button>
+          <div class="collection">
+            <button
+              data-album="photos"
+              id="open-album"
+              aria-label="Photos"
+              aria-haspopup="dialog"
+            >
+              <svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#images"></use>
+              </svg>
+            </button>
+            <button
+              data-album="saved"
+              id="open-saved"
+              aria-label="Saved moments"
+              aria-haspopup="dialog"
+            >
+              <svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#heart"></use>
+              </svg>
+            </button>
           </div>
+        </nav>
+        <section class="trip-cover" aria-label="Trip overview">
+          <img id="cover-image" alt="" />
+          <img id="cover-image-next" alt="" aria-hidden="true" />
+          <button
+            id="cover-open"
+            class="cover-open"
+            aria-label="Explore this cover moment"
+            disabled
+          ></button>
+          <div class="cover-copy">
+            <h1 id="trip-title">Southeast Asia</h1>
+            <div class="trip-stats">
+              <span
+                ><svg class="icon" aria-hidden="true">
+                  <use href="assets/icons.svg#calendar-days"></use>
+                </svg>
+                <span id="trip-dates">Loading journey</span></span
+              >
+              <span
+                ><svg class="icon" aria-hidden="true">
+                  <use href="assets/icons.svg#clock3"></use>
+                </svg>
+                <span><b id="stat-days">—</b> days</span></span
+              >
+              <span
+                ><svg class="icon" aria-hidden="true">
+                  <use href="assets/icons.svg#camera"></use>
+                </svg>
+                <span><b id="stat-stops">—</b> moments</span></span
+              >
+            </div>
+          </div>
+          <span class="cover-label"
+            ><svg class="icon" aria-hidden="true">
+              <use href="assets/icons.svg#map-pin"></use>
+            </svg>
+            <span id="cover-location"></span
+          ></span>
+          <div id="cover-dots" role="group" aria-label="Cover photos"></div>
           <div
-            id="timeline-list"
-            tabindex="-1"
+            class="cover-controls"
             role="group"
-            class="timeline-list"
-            aria-label="Chronological trip moments"
+            aria-label="Trip photo slideshow"
           >
-            <p class="empty-state">Unfolding the map…</p>
+            <button id="cover-prev" aria-label="Previous cover photo">
+              <svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#chevron-left"></use>
+              </svg>
+            </button>
+            <button
+              id="cover-pause"
+              aria-label="Pause cover slideshow"
+              aria-pressed="false"
+            >
+              <svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#pause"></use>
+              </svg>
+              <svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#play"></use>
+              </svg>
+            </button>
+            <button id="cover-next" aria-label="Next cover photo">
+              <svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#chevron-right"></use>
+              </svg>
+            </button>
           </div>
         </section>
-        <div class="journal-footer">
-          <span class="live-dot"></span> Collected along the way
-          <span>2013 — 2014</span>
-        </div>
-      </aside>
-      <section class="map-stage" aria-label="Interactive trip map">
-        <div
-          id="map"
-          tabindex="0"
-          aria-label="Map of travel moments. Use arrow keys to pan."
-        ></div>
-        <div class="map-heading">
-          <span class="live-dot"></span
-          ><select id="map-region" aria-label="Choose trip on map">
-            <option value="sea">Southeast Asia</option>
-            <option value="mexico">Mexico</option></select
-          ><span class="map-heading-divider"></span><span>THE BIG PICTURE</span>
-        </div>
-        <div class="map-tools">
-          <button
-            id="map-fit"
-            title="Show entire trip"
-            aria-label="Show entire trip"
-          >
-            ⛶</button
-          ><button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button
-          ><button id="zoom-out" title="Zoom out" aria-label="Zoom out">
-            −
-          </button>
-        </div>
-        <div class="map-styles" role="group" aria-label="Map style">
-          <button data-basemap="streets" class="active" aria-pressed="true">
-            <span class="swatch light"></span>Light</button
-          ><button data-basemap="darkCanvas" aria-pressed="false">
-            <span class="swatch dark"></span>Dark</button
-          ><button data-basemap="aerial" aria-pressed="false">
-            <span class="swatch satellite"></span>Satellite</button
-          ><button data-basemap="terrain" aria-pressed="false">
-            <span class="swatch terrain"></span>Terrain
-          </button>
-        </div>
-        <div class="route-legend"><span>→</span> Earlier → later</div>
-        <article
-          id="moment-card"
-          class="moment-card"
-          hidden
-          tabindex="-1"
-          aria-labelledby="moment-comment"
-        >
-          <button
-            id="moment-photo"
-            tabindex="0"
-            class="moment-photo"
-            aria-label="Open full size photo"
-          >
-            <img id="moment-image" alt="Selected travel moment" /><span
-              >View photo ↗</span
-            >
-          </button>
-          <div class="moment-copy">
-            <div class="moment-meta">
-              <span id="moment-date"></span
-              ><button id="moment-close" tabindex="0" aria-label="Close moment">
-                ×
+        <aside class="journal" aria-label="Travel journal">
+          <section class="timeline-section" aria-labelledby="timeline-heading">
+            <div class="section-heading">
+              <h2 id="timeline-heading">Moments</h2>
+              <span id="timeline-count" aria-live="polite">Loading…</span>
+              <button
+                id="date-jump"
+                title="Jump to a day"
+                aria-label="Jump to a day"
+                aria-expanded="false"
+                aria-controls="day-menu"
+              >
+                <svg class="icon" aria-hidden="true">
+                  <use href="assets/icons.svg#calendar-days"></use>
+                </svg>
+                <svg class="icon" aria-hidden="true">
+                  <use href="assets/icons.svg#chevron-down"></use>
+                </svg>
               </button>
+              <div
+                id="day-menu"
+                role="group"
+                aria-label="Days with moments"
+                hidden
+              ></div>
             </div>
-            <h2 id="moment-comment"></h2>
-            <div class="moment-bottom">
-              <span id="moment-position"></span>
-              <div>
-                <button
-                  id="moment-prev"
+            <label class="search-field"
+              ><svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#search"></use>
+              </svg>
+              <input
+                id="search"
+                type="search"
+                placeholder="Note, date, time or #…"
+                aria-label="Search moments by note, date, time or number"
+                aria-describedby="keyboard-help"
+              />
+              <kbd>/</kbd>
+            </label>
+            <span hidden id="keyboard-help"
+              >Tab to the results. Use up and down arrows to browse, Home or End
+              to jump, and Enter to open a moment.</span
+            >
+            <div id="journal-error" role="alert" hidden>
+              Couldn’t load this journey.
+              <button id="journal-retry">Try again</button>
+            </div>
+            <div
+              id="timeline-list"
+              tabindex="-1"
+              role="group"
+              class="timeline-list"
+              aria-label="Chronological trip moments"
+            >
+              <p class="empty-state">Unfolding the map…</p>
+            </div>
+          </section>
+        </aside>
+        <div id="journal-detail" aria-label="Selected journal moment">
+          <button id="fit-trip" type="button">
+            <svg class="icon" aria-hidden="true">
+              <use href="assets/icons.svg#route"></use>
+            </svg>
+            Explore full route
+            <svg class="icon" aria-hidden="true">
+              <use href="assets/icons.svg#arrow-up-right"></use>
+            </svg>
+          </button>
+        </div>
+        <section class="map-stage" aria-label="Interactive trip map">
+          <div
+            id="map"
+            tabindex="0"
+            aria-label="Map of travel moments. Use arrow keys to pan."
+          ></div>
+          <div class="map-heading">
+            <label class="map-region-picker">
+              <svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#map-pin"></use>
+              </svg>
+              <select id="map-region" aria-label="Choose trip on map">
+                <option value="sea">Southeast Asia</option>
+                <option value="mexico">Mexico</option></select
+              ><svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#chevron-down"></use>
+              </svg>
+            </label>
+            <button
+              id="map-fit"
+              title="Show entire trip"
+              aria-label="Show entire trip"
+            >
+              <svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#route"></use>
+              </svg>
+              <span>Full route</span>
+            </button>
+          </div>
+          <div class="map-tools">
+            <button
+              id="map-expand"
+              title="Expand map"
+              aria-label="Expand map"
+              aria-pressed="false"
+            >
+              <svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#maximize"></use>
+              </svg>
+              <svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#minimize"></use>
+              </svg>
+            </button>
+            <button id="zoom-in" title="Zoom in" aria-label="Zoom in">
+              <svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#plus"></use>
+              </svg>
+            </button>
+            <button id="zoom-out" title="Zoom out" aria-label="Zoom out">
+              <svg class="icon" aria-hidden="true">
+                <use href="assets/icons.svg#minus"></use>
+              </svg>
+            </button>
+          </div>
+          <div class="map-styles" role="group" aria-label="Map style">
+            <button data-basemap="streets" class="active" aria-pressed="true">
+              <span class="swatch light"></span>Light</button
+            ><button data-basemap="darkCanvas" aria-pressed="false">
+              <span class="swatch dark"></span>Dark</button
+            ><button data-basemap="aerial" aria-pressed="false">
+              <span class="swatch satellite"></span>Satellite</button
+            ><button data-basemap="terrain" aria-pressed="false">
+              <span class="swatch terrain"></span>Terrain
+            </button>
+          </div>
+          <div class="route-legend"><i></i> Direction of travel</div>
+          <article
+            id="moment-card"
+            class="moment-card"
+            hidden
+            tabindex="-1"
+            aria-labelledby="moment-comment"
+          >
+            <button
+              id="moment-photo"
+              tabindex="0"
+              class="moment-photo"
+              aria-label="Open full size photo"
+            >
+              <img id="moment-image" alt="Selected travel moment" /><span
+                >View photo ↗</span
+              >
+            </button>
+            <div class="moment-copy">
+              <div class="moment-meta">
+                <span id="moment-date"></span
+                ><button
+                  id="moment-close"
                   tabindex="0"
-                  aria-label="Previous moment"
+                  aria-label="Close moment"
                 >
-                  ←</button
-                ><button id="moment-next" tabindex="0" aria-label="Next moment">
-                  →
+                  <svg class="icon" aria-hidden="true">
+                    <use href="assets/icons.svg#x"></use>
+                  </svg>
                 </button>
               </div>
+              <h2 id="moment-comment"></h2>
+              <div class="moment-bottom">
+                <span id="moment-position"></span><span id="moment-save"></span>
+                <div>
+                  <button
+                    id="moment-prev"
+                    tabindex="0"
+                    aria-label="Previous moment"
+                  >
+                    <svg class="icon" aria-hidden="true">
+                      <use href="assets/icons.svg#arrow-left"></use>
+                    </svg></button
+                  ><button
+                    id="moment-next"
+                    tabindex="0"
+                    aria-label="Next moment"
+                  >
+                    <svg class="icon" aria-hidden="true">
+                      <use href="assets/icons.svg#arrow-right"></use>
+                    </svg>
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
-        </article>
-        <div id="status" class="status" role="status" hidden></div>
-      </section>
-    </main>
-    <nav class="mobile-nav" aria-label="Mobile view">
-      <button id="view-map" class="active" aria-pressed="true">
-        ◉ <span>Explore map</span></button
-      ><button id="view-journal" aria-pressed="false">
-        ☷ <span>Trip journal</span>
-      </button>
-    </nav>
+          </article>
+          <div id="status" class="status" role="status" hidden></div>
+        </section>
+      </main>
+      <nav class="mobile-nav" aria-label="Mobile view">
+        <button id="view-map" class="active" aria-pressed="true">
+          <svg class="icon" aria-hidden="true">
+            <use href="assets/icons.svg#map"></use>
+          </svg>
+          <span>Map</span>
+        </button>
+        <button id="view-journal" aria-pressed="false">
+          <svg class="icon" aria-hidden="true">
+            <use href="assets/icons.svg#book-open"></use>
+          </svg>
+          <span>Moments</span>
+        </button>
+        <button data-album="photos" aria-haspopup="dialog">
+          <svg class="icon" aria-hidden="true">
+            <use href="assets/icons.svg#images"></use>
+          </svg>
+          <span>Photos</span>
+        </button>
+        <button data-album="saved" aria-haspopup="dialog">
+          <svg class="icon" aria-hidden="true">
+            <use href="assets/icons.svg#heart"></use>
+          </svg>
+          <span>Saved</span>
+        </button>
+      </nav>
+    </div>
+    <div id="toast" role="status" hidden></div>
+    <dialog id="share-fallback" aria-label="Share this view">
+      <form method="dialog">
+        <label>Link to this view<input id="share-link" readonly /></label
+        ><button>Done</button>
+      </form>
+    </dialog>
+    <dialog id="album" aria-label="Trip photos"></dialog>
     <dialog id="photo-viewer" aria-label="Travel photograph">
-      <button id="photo-close" aria-label="Close photograph">Close ×</button
+      <button id="photo-close" aria-label="Close photograph">
+        Close
+        <svg class="icon" aria-hidden="true">
+          <use href="assets/icons.svg#x"></use>
+        </svg></button
       ><img id="full-photo" alt="" />
       <p id="photo-caption"></p>
     </dialog>
@@ -249,18 +431,19 @@
       integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
       crossorigin=""
     ></script>
-    <script src="photos.js?v=astra-3"></script>
+    <script src="album.js?v=blue-1"></script>
+    <script src="photos.js?v=blue-1"></script>
     <script type="module">
       // The journal remains usable even when a map dependency fails.
       if (window.L) {
         try {
           await import("./vendor/leaflet.markercluster/leaflet.markercluster.js");
-          await import("./Map.js?v=astra-3");
+          await import("./Map.js?v=blue-1");
         } catch (error) {
           console.warn("Map unavailable", error);
         }
       }
-      await import("./app.js?v=astra-3");
+      await import("./app.js?v=blue-1");
     </script>
   </body>
 </html>

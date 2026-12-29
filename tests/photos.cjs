@@ -26,7 +26,10 @@ const base = process.env.TEST_URL || "http://localhost:8765/";
     const resources = await page.evaluate(() =>
       performance
         .getEntriesByType("resource")
-        .filter((r) => r.name.includes("/photos/"))
+        .filter(
+          (r) =>
+            r.name.includes("/photos/") || r.name.includes("/assets/covers/"),
+        )
         .map((r) => ({ url: r.name, bytes: r.encodedBodySize })),
     );
     const bytes = resources.reduce((sum, r) => sum + r.bytes, 0);

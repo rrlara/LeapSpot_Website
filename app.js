@@ -1,20 +1,8 @@
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const trips = {
-    sea: {
-      title: "Southeast Asia",
-      description: "A new year. A different corner of the world.",
-      number: "01",
-      cover: "Angkor Wat center",
-    },
-    mexico: {
-      title: "Mexico",
-      description: "Home for the holidays. Adventure in between.",
-      number: "02",
-      cover: "pyramid",
-    },
-  };
+  const trips = { sea: "Southeast Asia", mexico: "Mexico" };
+  const album = window.Album;
   const map = window.TravelMap;
   const photos = window.Photos;
   const mobile = matchMedia("(max-width: 760px)");
@@ -44,6 +32,98 @@
     button.setAttribute("aria-pressed", active);
   }
 
+  function updateExpand(active) {
+    const expand = $("map-expand");
+    const label = active ? "Restore view" : "Expand map";
+    expand.title = label;
+    expand.setAttribute("aria-label", label);
+    expand.setAttribute("aria-pressed", active);
+    document.body.classList.toggle("expanded", active);
+  }
+  $("map-expand").onclick = () => {
+    const active = !document.body.classList.contains("expanded");
+    if (mobile.matches) updateExpand(active);
+    else setView(active ? "map" : "split");
+  };
+
+  let toastTimer;
+  $("share").onclick = async () => {
+    const link = location.href;
+    try {
+      await navigator.clipboard.writeText(link);
+      $("toast").textContent = "Link copied";
+      $("toast").hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => ($("toast").hidden = true), 2400);
+    } catch {
+      $("share-link").value = link;
+      $("share-fallback").showModal();
+      $("share-link").select();
+    }
+  };
+
+  function closeDays() {
+    $("day-menu").hidden = true;
+    $("date-jump").setAttribute("aria-expanded", false);
+  }
+  function renderDays() {
+    const days = new Map();
+    for (const point of points) {
+      if (!days.has(point.date))
+        days.set(point.date, { first: point, count: 0 });
+      days.get(point.date).count++;
+    }
+    const menu = $("day-menu");
+    menu.replaceChildren();
+    for (const [date, { first, count }] of days) {
+      const button = document.createElement("button");
+      button.textContent = date;
+      const total = document.createElement("span");
+      total.textContent = count + (count === 1 ? " moment" : " moments");
+      button.append(total);
+      button.onclick = () => {
+        closeDays();
+        if (search.value) {
+          search.value = "";
+          search.oninput();
+        }
+        const row = list.querySelector('[data-id="' + first.id + '"]');
+        tabStop(row);
+        list.scrollTop =
+          row.offsetTop - row.previousElementSibling.offsetHeight;
+        row.focus({ preventScroll: true });
+        reveal(row);
+      };
+      menu.append(button);
+    }
+  }
+  $("date-jump").onclick = () => {
+    const menu = $("day-menu");
+    if (!menu.hidden) return closeDays();
+    menu.hidden = false;
+    menu.scrollTop = 0;
+    $("date-jump").setAttribute("aria-expanded", true);
+    menu.firstElementChild?.focus({ preventScroll: true });
+  };
+  $("day-menu").onkeydown = (event) => {
+    const menu = event.currentTarget;
+    const target = {
+      ArrowDown: event.target.nextElementSibling,
+      ArrowUp: event.target.previousElementSibling,
+      Home: menu.firstElementChild,
+      End: menu.lastElementChild,
+    }[event.key];
+    if (target) {
+      event.preventDefault();
+      target.focus();
+    }
+  };
+  for (const event of ["pointerdown", "focusin"])
+    document.addEventListener(event, (e) => {
+      if (!$("day-menu").hidden && !e.target.closest(".section-heading"))
+        closeDays();
+    });
+
   function reveal(row = list.querySelector(".active")) {
     if (!row || !list.clientHeight) return;
     const box = list.getBoundingClientRect();
@@ -57,6 +137,8 @@
   }
 
   function mobileView(journal) {
+    if (journal) updateExpand(false);
+    closeDays();
     document.body.classList.toggle("journal-open", journal);
     press($("view-map"), !journal);
     press($("view-journal"), journal);
@@ -66,6 +148,8 @@
   function applyLayout() {
     const view = mobile.matches ? "split" : desktopView;
     document.body.dataset.view = view;
+    updateExpand(view === "map");
+    closeDays();
     for (const button of document.querySelectorAll("button[data-view]"))
       press(button, button.dataset.view === view);
     const host = view === "journal" ? $("journal-detail") : stage;
@@ -150,11 +234,11 @@
     };
   $("zoom-in").onclick = () => map.map.zoomIn();
   $("zoom-out").onclick = () => map.map.zoomOut();
-  $("fit-trip").onclick = $("map-fit").onclick = () => {
+  $("fit-trip").onclick = $("map-fit").onclick = (event) => {
     dismiss();
     if (document.body.dataset.view === "journal") setView("map");
     mobileView(false);
-    map.fit();
+    map.fit(event.currentTarget === $("map-fit"));
     save();
   };
 
@@ -218,15 +302,16 @@
     const query = search.value.trim().toLowerCase();
     results = filterPoints(query);
     if (selected && !results.includes(selected)) dismiss();
-    $("timeline-count").textContent =
-      results.length +
-      (query
-        ? results.length === 1
-          ? " match"
-          : " matches"
-        : results.length === 1
-          ? " moment"
-          : " moments");
+    const unit = document.createElement("span");
+    unit.textContent = query
+      ? results.length === 1
+        ? " match"
+        : " matches"
+      : results.length === 1
+        ? " moment"
+        : " moments";
+    if (!query) unit.className = "visually-hidden";
+    $("timeline-count").replaceChildren(String(results.length), unit);
     photos.clearThumbnails();
     const fragment = document.createDocumentFragment();
     let day;
@@ -305,6 +390,7 @@
     $("journal-detail").scrollTop = 0;
     updateNavigation();
     photos.select(point);
+    $("moment-save").replaceChildren(album.heart(point));
     setCurrent(list.querySelector('[data-id="' + point.id + '"]'));
     if (mobile.matches) mobileView(false);
     map?.focus(point.id, move);
@@ -373,7 +459,7 @@
   };
   document.addEventListener("keydown", (event) => {
     if (
-      viewer.open ||
+      document.querySelector("dialog[open]") ||
       event.defaultPrevented ||
       event.altKey ||
       event.ctrlKey ||
@@ -390,12 +476,18 @@
       else if (desktopView === "map") setView("journal");
       search.focus();
     } else if (event.key === "Escape") {
-      if (event.target === search && search.value) {
+      if (!$("day-menu").hidden) {
+        closeDays();
+        $("date-jump").focus();
+      } else if (event.target === search && search.value) {
         event.preventDefault();
         search.value = "";
         search.oninput();
       } else if (selected) closeMoment();
-      else if (!mobile.matches && desktopView !== "split") {
+      else if (mobile.matches && document.body.classList.contains("expanded")) {
+        updateExpand(false);
+        $("map-expand").focus();
+      } else if (!mobile.matches && desktopView !== "split") {
         setView("split");
         document.querySelector('button[data-view="split"]').focus();
       }
@@ -443,6 +535,9 @@
   }
   function setPhase(next) {
     phase = next;
+    $("date-jump").disabled = next !== "ready";
+    $("share").disabled = next !== "ready";
+    closeDays();
     stage.dataset.tripState = next;
     $("map").inert = next !== "ready" || !map;
     search.disabled = next !== "ready";
@@ -484,11 +579,11 @@
     map?.clear();
     search.value = "";
     if (!params) save(push);
-    const trip = trips[key];
-    $("trip-title").textContent = trip.title;
+    const title = trips[key];
+    album.setTrip(title, []);
+    $("trip-title").textContent = title;
     $("map-region").value = key;
-    $("trip-description").textContent = trip.description;
-    $("trip-number").textContent = trip.number;
+
     for (const button of document.querySelectorAll("button[data-region]"))
       press(button, button.dataset.region === key);
     let loaded;
@@ -504,22 +599,20 @@
     points = loaded;
     const first = points[0],
       last = points.at(-1);
-    $("trip-dates").textContent = (
-      first.date +
-      " — " +
-      last.date
-    ).toUpperCase();
+    const from =
+      first.date.slice(-4) === last.date.slice(-4)
+        ? first.date.split(",")[0]
+        : first.date;
+    $("trip-dates").textContent = from + " – " + last.date;
     $("stat-stops").textContent = points.length;
     $("stat-days").textContent =
       (Date.parse(last.timestamp.slice(0, 10)) -
         Date.parse(first.timestamp.slice(0, 10))) /
         86400000 +
       1;
-    const cover =
-      points.find((p) =>
-        p.comment.toLowerCase().includes(trip.cover.toLowerCase()),
-      ) || points[Math.floor(points.length / 2)];
-    photos.startHero(cover, points, (id) => selectPoint(id, $("cover-open")));
+    photos.startHero(points, (id) => selectPoint(id, $("cover-open")));
+    album.setTrip(title, points);
+    renderDays();
     if (params) setBasemap(params.get("b"));
     map?.show(points, (id) => selectPoint(id, $("map")));
     if (params) search.value = history.state?.query || "";
@@ -567,6 +660,7 @@
     $("map").tabIndex = -1;
     document.querySelector(".route-legend").hidden = true;
   }
+  album.init({ onOpen: selectPoint });
   applyLayout();
   restoreVisit();
 })();

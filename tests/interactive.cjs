@@ -81,7 +81,11 @@ const assert = require("node:assert/strict");
     assert.equal(new URL(page.url()).searchParams.get("m"), photo);
     await page.locator('[data-view="map"]').click();
     assert(!(await page.locator(".journal").isVisible()));
-    assert((await page.locator("#map").boundingBox()).width > 1350);
+    const focusedMap = await page.locator("#map").boundingBox();
+    assert(
+      focusedMap.width >
+        0.9 * (await page.locator(".workspace").boundingBox()).width,
+    );
     await page.waitForTimeout(800);
     await page.screenshot({ path: "/tmp/astra-map-focus.png" });
     await page.locator('button[data-view="journal"]').click();

@@ -25,8 +25,31 @@ function originalPhotos(timestamp) {
   );
 }
 
-if (typeof module !== "undefined") module.exports = originalPhotos;
-else
+// Each entry pairs an original GeoJSON feature with its vertical focal point.
+// scripts/covers.cjs uses the same framing to produce the wide WebP files.
+const covers = {
+  sea: [
+    [75, 38, "Angkor Wat, Cambodia"],
+    [83, 18, "Angkor Thom, Cambodia"],
+    [118, 48, "Chiang Mai, Thailand"],
+    [60, 43, "Siem Reap, Cambodia"],
+    [5, 22, "Seoul, South Korea"],
+    [19, 61, "Koh Chang, Thailand"],
+  ],
+  mexico: [
+    [112, 42, "Colima, Mexico"],
+    [4, 35, "Lake Cajititlán, Mexico"],
+    [40, 20, "San Juan de los Lagos, Mexico"],
+    [12, 45, "Lake Cajititlán, Mexico"],
+    [65, 28, "Lake Chapala, Mexico"],
+    [9, 38, "Cajititlán, Mexico"],
+  ],
+};
+
+if (typeof module !== "undefined") {
+  module.exports = originalPhotos;
+  module.exports.covers = covers;
+} else
   window.Photos = (() => {
     "use strict";
     const $ = (id) => document.getElementById(id);
@@ -201,7 +224,11 @@ else
     });
 
     const cover = document.querySelector(".trip-cover");
+    const dots = $("cover-dots");
+    const locationLabel = $("cover-location");
     const pause = $("cover-pause");
+    const coverOpen = $("cover-open");
+    let swipe;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let paused = motion.matches;
     let deck = [],
@@ -210,18 +237,18 @@ else
       cancelSlide;
 
     function updatePause() {
-      pause.textContent = paused ? "▶" : "Ⅱ";
-      pause.setAttribute(
-        "aria-label",
-        paused ? "Play cover slideshow" : "Pause cover slideshow",
-      );
+      pause.title = paused ? "Play cover slideshow" : "Pause cover slideshow";
+      pause.setAttribute("aria-label", pause.title);
       pause.setAttribute("aria-pressed", String(paused));
     }
 
     function stopHero() {
       clearTimeout(timer);
+      swipe = null;
       cancelSlide?.();
       deck = [];
+      dots.replaceChildren();
+      locationLabel.textContent = "";
       delete cover.dataset.moment;
       for (const id of [
         "cover-open",
@@ -245,7 +272,7 @@ else
         // Explicit Play must work even while its button keeps keyboard focus.
         if (
           document.hidden ||
-          viewer.open ||
+          document.querySelector("dialog[open]") ||
           !cover.getClientRects().length ||
           (matchMedia("(hover: hover)").matches &&
             cover.matches(":hover") &&
@@ -261,8 +288,10 @@ else
       clearTimeout(timer);
       cancelSlide?.();
       index = (next + deck.length) % deck.length;
-      const point = deck[index];
-      cancelSlide = load([preview(point), thumb(point)], (image) => {
+      const { point, position, place, picker } = deck[index];
+      const sources = [preview(point), thumb(point)];
+      if (position) sources.unshift("assets/covers/" + point.id + ".webp");
+      cancelSlide = load(sources, (image) => {
         if (!image) {
           if (skipped + 1 < Math.min(3, deck.length))
             showHero(index + direction, direction, skipped + 1);
@@ -272,10 +301,17 @@ else
         const front = cover.querySelector("img.is-current");
         const back =
           front === $("cover-image") ? "cover-image-next" : "cover-image";
+        image.style.objectPosition = "50% " + (position || 50) + "%";
         replaceImage(back, image);
         front?.classList.remove("is-current");
         image.classList.add("is-current");
         cover.dataset.moment = point.id;
+        locationLabel.textContent = place;
+        for (const slide of deck) {
+          const active = slide.picker === picker;
+          slide.picker.classList.toggle("active", active);
+          slide.picker.setAttribute("aria-pressed", active);
+        }
         $("cover-open").disabled = false;
         $("cover-open").setAttribute(
           "aria-label",
@@ -288,14 +324,36 @@ else
       });
     }
 
-    function startHero(first, points, selectPoint) {
+    function startHero(points, selectPoint) {
       stopHero();
-      const step = Math.max(1, Math.floor(points.length / 10));
-      deck = [
-        first,
-        ...points.filter((point, i) => i % step === 0 && point.id !== first.id),
-      ].filter(hasPhoto);
+      const region = points[0]?.id.split("-")[0];
+      for (const [feature, position, place] of covers[region] || []) {
+        const point = points.find((p) => p.id === region + "-" + feature);
+        if (point && hasPhoto(point)) deck.push({ point, position, place });
+      }
+      if (!deck.length) {
+        const point = points.find(hasPhoto);
+        if (point) deck.push({ point, place: point.comment });
+      }
       if (!deck.length) return;
+      deck.forEach((slide, i) => {
+        const picker = document.createElement("button");
+        picker.type = "button";
+        picker.title = slide.place;
+        picker.setAttribute(
+          "aria-label",
+          "Show cover photo " +
+            (i + 1) +
+            " of " +
+            deck.length +
+            " · " +
+            slide.place,
+        );
+        picker.setAttribute("aria-pressed", false);
+        picker.onclick = () => showHero(i);
+        slide.picker = picker;
+        dots.append(picker);
+      });
       $("cover-open").onclick = () => selectPoint(cover.dataset.moment);
       for (const id of ["cover-prev", "cover-next", "cover-pause"])
         $(id).disabled = deck.length < 2;
@@ -304,6 +362,39 @@ else
 
     $("cover-prev").onclick = () => showHero(index - 1, -1);
     $("cover-next").onclick = () => showHero(index + 1);
+    coverOpen.addEventListener(
+      "touchstart",
+      (event) => {
+        swipe = event.touches.length === 1 ? event.touches[0] : null;
+      },
+      { passive: true },
+    );
+    coverOpen.addEventListener("touchcancel", () => {
+      swipe = null;
+    });
+    coverOpen.addEventListener(
+      "touchend",
+      (event) => {
+        if (!swipe) return;
+        const end = event.changedTouches[0];
+        const dx = end.clientX - swipe.clientX;
+        const dy = end.clientY - swipe.clientY;
+        swipe = null;
+        if (deck.length < 2 || Math.abs(dx) < Math.max(36, Math.abs(dy) * 1.5))
+          return;
+        // A swipe changes the image. Only a tap should open the moment.
+        event.preventDefault();
+        const direction = dx < 0 ? 1 : -1;
+        showHero(index + direction, direction);
+      },
+      { passive: false },
+    );
+    coverOpen.onkeydown = (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      const direction = event.key === "ArrowRight" ? 1 : -1;
+      showHero(index + direction, direction);
+    };
     pause.onclick = () => {
       paused = !paused;
       updatePause();

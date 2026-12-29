@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="sky" x2=".13" y2=".83"><stop stop-color="#80b9f2"/><stop offset=".46" stop-color="#c0e2ff"/><stop offset=".85" stop-color="#e3f3ff"/><stop offset="1" stop-color="#bfdfff"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#fbfeff" stop-opacity=".93"/><stop offset="1" stop-color="#ecf9ff" stop-opacity="0"/></radialGradient>
+ <linearGradient id="a" x2=".1" y2="1"><stop stop-color="#90b9df"/><stop offset=".6" stop-color="#cee6ff"/></linearGradient>
+ <linearGradient id="b" x2=".08" y2="1"><stop stop-color="#649dd8"/><stop offset=".54" stop-color="#8fbcf2"/><stop offset="1" stop-color="#c3e0ff"/></linearGradient>
+ <linearGradient id="c" x2=".05" y2="1"><stop stop-color="#4382cf"/><stop offset="1" stop-color="#8cbded"/></linearGradient>
+ <linearGradient id="d" x2=".2" y2="1"><stop stop-color="#1d5aa9"/><stop offset="1" stop-color="#438bd7"/></linearGradient>
+ <linearGradient id="e" x2="1" y2=".3"><stop stop-color="#103e7d"/><stop offset=".5" stop-color="#1f569a"/><stop offset="1" stop-color="#124587"/></linearGradient>
+</defs>
+<path fill="url(#sky)" d="M0 0h1600v1000H0z"/>
+<ellipse cx="1400" cy="110" rx="620" ry="560" fill="url(#glow)"/>
+<ellipse cx="330" cy="438" rx="620" ry="220" fill="url(#glow)"/>
+<path fill="url(#a)" d="M0 352q33 18 54 57l30 11 28 44 41 33 38 22 52 9 27-15 24 4 66 33 50 36 55-16 54-32 29 12 19-6 54-52 24-11 20-19 16 7 16-8 99 94 41-11 39-33 58-16 27-31 39-15 27-36 29 17 33-33 49-23 74 37 51 49 49 5 48-55 28-16 26-31 17 10 38-23 71-96 21-9 52-64 24-12v799H0Z"/>
+<path fill="url(#b)" d="M0 458l29 29 32-4 47 31 42 33 21 5 22 38 42 25 27-10 60 37 47-11 29-33 22-9 39 40 31 6 23-6 55 43 31 11 48-3 75-56 29-2 65-99 44 33 19-7 62-75 25-9 12-16 33 37 40 62 63 28 35 61 100-66 34-56 47-18 23-42 27-9 54-56 22-26 54 68 20 4 30-2 43-23 41-71 31 12 65-75 53-12 48-30v712H0Z"/>
+<path fill="url(#c)" d="M0 601l44-50 34 5 56-40 47 58 18-1 45 53 30 11 61 64 55 28 78 61 54-30 23 14 39-67 88-70 18-35 40 40 55-55 47 14 30 21 43-8 65-42 54-66 30 5 23-42 20-9 45 49 34 63 50 47 29 4 29 44 52 23 39-35 27 15 60-50 67-42 34-6 59-56 48 11 48-58 51-5 29-56 50 25 30-7 60-61v660H0Z"/>
+<path fill="url(#d)" d="M0 731l44-30 25 8 54-58 31 27 39 23 28 1 55 48 55 8 41 28 72 4 42 25 68 4 60 25 81 14 38-14 47 23 35-7 62-64 47-16 33-33 52 8 31-19 43 16 50 49 39-5 38-45 41-11 51-57 57-33 34-43 24-6 40-58 38-24 37-66 32 4 63-65 40-2 29-28v666H0Z"/>
+<path fill="url(#e)" d="M0 820l35-24 46 29 26-7 48 42 54 9 50 33 58 2 42-17 64 4 33 15 69-9 51 7 57 22 51-4 23 9 44 2 47 15 46 23 76 11 44-16 55-8 33-16 33 8 40-22 48-8 50-36 47 5 58-48 18 4 81-69 47-11 45-52 37 11 42-28 30 1 50-47 51 6v390H0Z"/>
+</svg>

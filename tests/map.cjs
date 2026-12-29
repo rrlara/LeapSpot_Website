@@ -135,14 +135,19 @@ const base = process.env.TEST_URL || "http://localhost:8765/";
     };
     await checkTip();
     await page.mouse.move(100, 90);
-    await page.evaluate(() =>
-      TravelMap.map.panBy([0, 190], { animate: false }),
-    );
+    // Keep the pin just inside the top edge at any responsive overview zoom.
+    await $(mokpo).evaluate((pin) => {
+      const map = TravelMap.map;
+      const top = map.getContainer().getBoundingClientRect().top;
+      map.panBy([0, pin.getBoundingClientRect().top - top - 12], {
+        animate: false,
+      });
+    });
     await checkTip();
     for (const key of ["Enter", "Space"]) {
       await open();
       await click('button[data-view="map"]');
-      await $('button[data-view="journal"]').focus();
+      await $("#open-saved").focus();
       await page.keyboard.press("Tab");
       assert.equal(await page.evaluate(() => document.activeElement.id), "map");
       await page.keyboard.press("ArrowRight");

@@ -91,7 +91,22 @@ window.TravelMap = (() => {
   function coordinates({ lat, lng }) {
     return [lat, L.Util.wrapNum(lng, [west, west + 360])];
   }
+  let framed, regional;
+  const routeButton = document.getElementById("map-fit");
+  function setFrame(subset) {
+    framed = subset;
+    const full = framed === points && regional?.length < points.length;
+    routeButton.title = full ? "Return to destination" : "Show entire trip";
+    routeButton.setAttribute("aria-label", routeButton.title);
+    routeButton.querySelector("span").textContent = full
+      ? "Destination"
+      : "Full route";
+    routeButton
+      .querySelector("use")
+      .setAttribute("href", "assets/icons.svg#" + (full ? "map-pin" : "route"));
+  }
   function setView([lat, lng], zoom) {
+    setFrame(null);
     map.setView(coordinates({ lat, lng }), zoom, { animate: false });
   }
   function updateZoomControls() {
@@ -100,20 +115,22 @@ window.TravelMap = (() => {
     document.getElementById("zoom-in").disabled =
       map.getZoom() >= map.getMaxZoom();
   }
-  function setLimits() {
+  function setMinimumZoom() {
     const { x, y } = map.getSize();
     // Fractional limits let tall phone screens fit the Pacific crossing.
     const minimum = Math.ceil(Math.log2(Math.max(x, y) / 256) * 10) / 10;
     map.setMinZoom(Math.max(1, minimum));
-    map.setMaxBounds([
-      [-85.051129, west],
-      [85.051129, west + 360],
-    ]);
     updateZoomControls();
   }
+  // Refit automatic overviews on rotation. User-positioned maps keep their camera.
+  map.on("dragstart zoomstart", () => {
+    setFrame(null);
+  });
   map.on("zoomend", updateZoomControls);
   map.on("resize", () => {
-    setLimits();
+    const current = framed;
+    setMinimumZoom();
+    if (current && !selected && container.clientHeight) frame(current);
     const marker = markers.get(selected);
     if (marker?.getElement()) reveal(marker);
   });
@@ -192,29 +209,32 @@ window.TravelMap = (() => {
     const northEast = map.project(bounds.getNorthEast(), 0);
     const southWest = map.project(bounds.getSouthWest(), 0);
     const span = northEast.subtract(southWest);
-    const padding = width < 520 || height < 350 ? 64 : 130;
-    // On short landscape maps, keep the northern stops below the controls.
+    const inset = width < 520 || height < 350 ? 68 : 45;
     const scale = Math.min(
-      (width - padding) / span.x,
-      (height - (height < 350 ? 100 : padding)) / -span.y,
+      (width - 64) / span.x,
+      (height - inset - 35) / -span.y,
     );
-    const zoom = Math.max(
-      map.getMinZoom(),
-      Math.min(13, Math.floor(Math.log2(Math.max(1, scale)))),
-    );
+    // Leaflet clusters on integer zoom levels. Close to a half-step, its
+    // next cluster grid can overlap. Keep the overview on the lower grid.
+    let zoom = Math.floor(10 * Math.log2(Math.max(1, scale))) / 10;
+    const fraction = zoom - Math.floor(zoom);
+    if (fraction > 0.45 && fraction < 0.85) zoom = Math.floor(zoom) + 0.4;
+    if (fraction > 0.85 && width > 550 && height > 395) zoom = Math.round(zoom);
+    zoom = Math.min(13, Math.max(map.getMinZoom(), zoom));
     const center = northEast.add(southWest).divideBy(2);
-    if (height < 350) {
-      const free = height + span.y * 2 ** zoom;
-      center.y -= Math.max(0, Math.min(26, free / 2 - 27)) / 2 ** zoom;
-    }
+    center.y -= (inset - 35) / 2 ** (zoom + 1);
     map.setView(map.unproject(center, 0), zoom, { animate: false });
+    setFrame(subset);
   }
-  function fit() {
-    if (points.length) frame(points);
+  function fit(toggle = false) {
+    if (points.length)
+      frame(toggle && framed === points && regional.length ? regional : points);
   }
   function clear() {
     if (cluster) map.removeLayer(cluster);
     if (route) map.removeLayer(route);
+    setFrame(null);
+    regional = [];
     markers.clear();
     arrows.clearLayers();
     points = [];
@@ -302,6 +322,11 @@ window.TravelMap = (() => {
   }
   function show(nextPoints, onSelect) {
     clear();
+    // Drop the previous world's bounds before crossing the date line.
+    // Leaflet would otherwise animate a correction from the old center
+    // that continues to pan after the new destination has been framed.
+    map.setMaxBounds(null);
+    map.stop();
     points = nextPoints;
     const pacific = points[0]?.id.startsWith("sea-");
     west = pacific ? 0 : -270;
@@ -316,20 +341,24 @@ window.TravelMap = (() => {
     });
     points.forEach((point) => addMarker(point, onSelect));
     route = L.polyline(points.map(coordinates), {
-      color: "#7966c3",
-      weight: 2,
-      opacity: 0.7,
-      dashArray: "5 6",
+      color: "#0067e1",
+      weight: 2.6,
+      opacity: 0.89,
+      dashArray: "4 7",
       interactive: false,
     }).addTo(map);
     cluster.addTo(map);
-    setLimits();
-    const regional = points.filter((p) =>
+    setMinimumZoom();
+    regional = points.filter((p) =>
       pacific
         ? p.lng > 60 && p.lng < 150 && p.lat > -15 && p.lat < 50
         : p.lng > -120 && p.lng < -85 && p.lat > 14 && p.lat < 33,
     );
     frame(regional.length ? regional : points);
+    map.setMaxBounds([
+      [-85.051129, west],
+      [85.051129, west + 360],
+    ]);
     renderArrows();
   }
   function reveal(marker) {
@@ -360,6 +389,7 @@ window.TravelMap = (() => {
     if (!marker) return;
     marker.getElement()?.classList.add("is-selected");
     if (move) {
+      setFrame(null);
       cluster.unspiderfy();
       map.setView(marker.getLatLng(), Math.max(map.getZoom(), 9), {
         animate: false,

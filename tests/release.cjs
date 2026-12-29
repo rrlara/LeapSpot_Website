@@ -24,7 +24,14 @@ async function compare(file, source = file) {
 
 (async () => {
   const html = await readFile(path.join(root, "index.html"), "utf8");
-  const paths = new Set(["data/sea.json", "data/mexico.json"]);
+  const paths = new Set([
+    "data/sea.json",
+    "data/mexico.json",
+    "assets/dm-sans.woff2",
+    "assets/icons.svg",
+    "assets/leapspot.svg",
+    "assets/blue-hour.svg",
+  ]);
   for (const [, source] of html.matchAll(
     /(?:href=|src=|import\()"([^"]+\.(?:js|css)(?:\?[^"]+)?)"/g,
   )) {
@@ -38,7 +45,7 @@ async function compare(file, source = file) {
   // Test the normal review address, including its cache, before any versioned URLs.
   await compare("index.html", "");
   if (process.argv.includes("--photos")) {
-    for (const dir of ["photos/thumb", "photos/preview"]) {
+    for (const dir of ["photos/thumb", "photos/preview", "assets/covers"]) {
       for (const file of await readdir(path.join(root, dir))) {
         if (file.endsWith(".webp")) paths.add(dir + "/" + file);
       }

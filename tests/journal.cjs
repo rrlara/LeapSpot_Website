@@ -98,9 +98,9 @@ const base = process.env.TEST_URL || "http://localhost:8765/";
     // LS-15, 17–20, 40, 43–46. Match the journal's visible labels.
     await view("journal");
     await $("#cover-open:enabled").click();
-    await visibleRow(85);
+    await visibleRow(94);
     await view("split");
-    await visibleRow(85);
+    await visibleRow(94);
     await view("journal");
     await $("#moment-close").click();
     await $("#timeline-list").evaluate(
@@ -169,7 +169,11 @@ const base = process.env.TEST_URL || "http://localhost:8765/";
     assert(await $(".journal").isHidden());
     await size(1320, 920);
     await view("map");
-    await $("#map-region").selectOption("sea");
+    assert(
+      await $("#map-region").isHidden(),
+      "only one trip picker in map focus",
+    );
+    await trip("sea");
     await count(169);
     assert.equal(await $("body").getAttribute("data-view"), "map");
     assert.equal(param("r"), "sea");
